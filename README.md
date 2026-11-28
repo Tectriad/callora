@@ -1,2 +1,107 @@
-# callora
-A modern API development platform that simplifies API documentation, testing, collaboration, and lifecycle management.
+# Callora
+
+**Callora** is a clean, Postman-style interactive API Studio and multi-framework OpenAPI CLI. It turns your backend routes into a unified `callora.json` specification rendered by a single common `index.html` interface — with environment variables, `{{token}}` interpolation, auto-generated mock JSON payloads, Bearer/Cookie auth support, request history, cURL export, and dark/light themes.
+
+---
+
+## Features
+
+- **Single Common `index.html` Studio**: Works seamlessly for both Swagger 2.0 and OpenAPI 3.0.x specs, either embedded in Go servers or served statically in Spring Boot, Express, NestJS, FastAPI, or Flask.
+- **Multi-Framework CLI (`callora init`)**: Scans source code directly (zero external doc-generator dependency required) and generates `callora.json`:
+  - **Go**: Gin, Echo, Fiber, Chi, `net/http`, plus `swaggo` comments and struct tags
+  - **Java / Kotlin**: Spring Boot (`@RestController`, `@RequestMapping`, `@GetMapping`/`@PostMapping`/etc., `@PathVariable`, `@RequestParam`, `@RequestBody`, DTO classes, Java `record`s, enums, `application.properties`/`application.yml`)
+  - **Node.js / TypeScript**: Express, Fastify, NestJS (`@Controller`, `@Get`/`@Post`, TypeScript interfaces & DTO classes)
+  - **Python**: FastAPI & Flask (`APIRouter`, `Blueprint`, Pydantic `BaseModel` schemas)
+  - **OpenAPI / Swagger Importer**: Existing `openapi.json`, `swagger.json`, `openapi.yaml`, `swagger.yaml`
+- **Standalone Server (`callora serve`)**: Preview any local `callora.json` / `swagger.json` or live remote OpenAPI endpoint (`--url`).
+
+---
+
+## Installation
+
+### Install the CLI
+```bash
+go install github.com/rajarathinam-MurugesaPandiyan/callora/cmd/callora@latest
+```
+
+### Add as a Go Module Dependency
+```bash
+go get github.com/rajarathinam-MurugesaPandiyan/callora@latest
+```
+
+---
+
+## Usage by Framework
+
+### 1. Go (Gin / `net/http`)
+
+1. Generate `docs/callora.json` (optional if you pass `DocFunc` like `docs.SwaggerInfo.ReadDoc`):
+   ```bash
+   callora init
+   ```
+2. Register Callora in your Gin router:
+   ```go
+   import "github.com/rajarathinam-MurugesaPandiyan/callora"
+
+   callora.Register(r, "/callora", callora.Config{
+       Title:   "My Service | Callora",
+       SpecURL: "/callora/callora.json",
+       // Optional: DocFunc: docs.SwaggerInfo.ReadDoc,
+   })
+   ```
+   Or with standard `net/http`:
+   ```go
+   http.Handle("/callora/", callora.HTTPHandler(callora.Config{
+       Title:   "My Service | Callora",
+       SpecURL: "/callora/callora.json",
+   }))
+   ```
+3. Visit `http://localhost:8080/callora/`.
+
+### 2. Java Spring Boot
+
+Run inside your Spring Boot project root:
+```bash
+callora init --framework spring --ui
+```
+This scans your `@RestController` endpoints and DTOs/records and writes:
+- `src/main/resources/static/callora/callora.json`
+- `src/main/resources/static/callora/index.html`
+
+Start your Spring Boot application and open:
+`http://localhost:8080/callora/index.html`
+
+*(Or serve live SpringDoc specs via `callora serve --url http://localhost:8080/v3/api-docs`.)*
+
+### 3. Node.js (Express / NestJS / Fastify)
+
+```bash
+callora init --framework node --ui
+```
+Generates `public/callora/callora.json` and `public/callora/index.html`.
+Serve in Express:
+```js
+app.use('/callora', express.static('public/callora'));
+```
+
+### 4. Python (FastAPI / Flask)
+
+```bash
+callora init --framework python --ui
+```
+Generates `static/callora/callora.json` and `static/callora/index.html`.
+Mount in FastAPI:
+```python
+from fastapi.staticfiles import StaticFiles
+app.mount("/callora", StaticFiles(directory="static/callora", html=True), name="callora")
+```
+
+### 5. Standalone Preview (`callora serve`)
+
+```bash
+# Serve a generated callora.json or swagger.json
+callora serve --file docs/callora.json --port 8085
+
+# Serve a live OpenAPI endpoint
+callora serve --url http://localhost:8080/v3/api-docs --port 8085
+```

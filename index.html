@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>[[.Title]]</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Enterprise Dark Obsidian & Steel Architecture */
+      --bg-app: #0b0f17;
+      --bg-sidebar: #0f1422;
+      --bg-surface: #141b2b;
+      --bg-surface-hover: #1a2337;
+      --bg-surface-active: #222d46;
+      --bg-input: #0a0e18;
+      --border-subtle: #1a2235;
+      --border-main: #243048;
+      --border-focus: #3b82f6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+
+      /* Enterprise Primary: Precision Cobalt */
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-glow: rgba(37, 99, 235, 0.25);
+
+      /* Semantic HTTP Status & Method Tokens */
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.10);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.10);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.10);
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.10);
+      --purple: #8b5cf6;
+      --purple-bg: rgba(139, 92, 246, 0.10);
+
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", Menlo, Monaco, Consolas, "Courier New", monospace;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.35);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.40);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.50);
+    }
+
+    html.light {
+      /* Enterprise Light Corporate Palette */
+      --bg-app: #f8fafc;
+      --bg-sidebar: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-surface-hover: #f8fafc;
+      --bg-surface-active: #e2e8f0;
+      --bg-input: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-main: #cbd5e1;
+      --border-focus: #2563eb;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-faint: #94a3b8;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-glow: rgba(37, 99, 235, 0.15);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.08);
+      --blue: #2563eb;
+      --blue-bg: rgba(37, 99, 235, 0.08);
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.08);
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.08);
+      --purple: #7c3aed;
+      --purple-bg: rgba(124, 58, 237, 0.08);
+
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+    /* Top Navbar */
+    header.callora-navbar {
+      height: 52px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 16px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+    }
+    .brand-logo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      background: rgba(37, 99, 235, 0.12);
+      color: #3b82f6;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid rgba(37, 99, 235, 0.25);
+    }
+    html.light .brand-badge {
+      color: #1d4ed8;
+      background: rgba(37, 99, 235, 0.08);
+      border-color: rgba(37, 99, 235, 0.2);
+    }
+
+    /* Navbar Controls */
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      padding: 0 10px;
+      height: 28px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      line-height: 1;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    .nav-pill:hover {
+      border-color: var(--border-focus);
+      color: var(--text-main);
+      background: var(--bg-surface-hover);
+    }
+    .nav-pill:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 1px;
+    }
+    .nav-pill.active {
+      background: var(--bg-surface-hover);
+      color: var(--text-main);
+      border-color: var(--primary);
+    }
+    .indicator-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 6px var(--emerald);
+    }
+    .indicator-dot.offline {
+      background: var(--rose);
+      box-shadow: 0 0 6px var(--rose);
+    }
+
+    /* Main Container Split View */
+    .callora-main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left Sidebar */
+    aside.callora-sidebar {
+      width: 320px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      height: 100%;
+    }
+
+    .sidebar-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 8px 0;
+      gap: 4px;
+    }
+    .sidebar-tab-btn {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sidebar-tab-btn:hover { color: var(--text-main); }
+    .sidebar-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .sidebar-search-box {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .search-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-wrapper svg {
+      position: absolute;
+      left: 10px;
+      width: 14px;
+      height: 14px;
+      color: var(--text-faint);
+    }
+    .search-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-md);
+      padding: 7px 10px 7px 32px;
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    .search-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px var(--primary-glow);
+    }
+
+    .method-filters {
+      display: flex;
+      gap: 4px;
+      margin-top: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .method-filter-btn {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border-main);
+      background: var(--bg-surface);
+      color: var(--text-faint);
+      cursor: pointer;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+    .method-filter-btn.active {
+      color: white;
+      border-color: currentColor;
+    }
+    .method-filter-btn[data-method="ALL"].active { background: var(--primary); border-color: var(--primary); }
+    .method-filter-btn[data-method="GET"].active { background: var(--emerald); border-color: var(--emerald); }
+    .method-filter-btn[data-method="POST"].active { background: var(--blue); border-color: var(--blue); }
+    .method-filter-btn[data-method="PUT"].active { background: var(--amber); border-color: var(--amber); }
+    .method-filter-btn[data-method="PATCH"].active { background: var(--purple); border-color: var(--purple); }
+    .method-filter-btn[data-method="DELETE"].active { background: var(--rose); border-color: var(--rose); }
+
+    /* Endpoints Tree View */
+    .sidebar-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 6px;
+    }
+    .tag-group {
+      margin-bottom: 8px;
+    }
+    .tag-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-faint);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      user-select: none;
+    }
+    .tag-header:hover { background: var(--bg-surface-hover); color: var(--text-muted); }
+    .tag-header .tag-count {
+      font-size: 10px;
+      background: var(--bg-surface);
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-weight: 600;
+      color: var(--text-faint);
+    }
+
+    .endpoint-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      margin: 1px 0;
+      transition: all 0.12s ease;
+      font-size: 12px;
+      border: 1px solid transparent;
+    }
+    .endpoint-item:hover {
+      background: var(--bg-surface-hover);
+    }
+    .endpoint-item.active {
+      background: var(--bg-surface-active);
+      border-color: var(--primary);
+      box-shadow: 0 1px 4px var(--primary-glow);
+    }
+    .endpoint-path {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .endpoint-item.active .endpoint-path { color: var(--text-main); font-weight: 600; }
+
+    /* Method Badges */
+    .method-badge {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .method-get { color: var(--emerald); background: var(--emerald-bg); border: 1px solid rgba(16,185,129,0.22); }
+    .method-post { color: var(--blue); background: var(--blue-bg); border: 1px solid rgba(59,130,246,0.22); }
+    .method-put { color: var(--amber); background: var(--amber-bg); border: 1px solid rgba(245,158,11,0.22); }
+    .method-delete { color: var(--rose); background: var(--rose-bg); border: 1px solid rgba(244,63,94,0.22); }
+    .method-patch { color: var(--purple); background: var(--purple-bg); border: 1px solid rgba(139,92,246,0.22); }
+
+    /* Center Content / Workspace */
+    .callora-workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+
+    /* URL / Request Bar */
+    .request-bar-container {
+      padding: 14px 20px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .request-meta-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .endpoint-summary-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .endpoint-tag-pill {
+      font-size: 11px;
+      color: var(--primary);
+      background: var(--primary-glow);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .endpoint-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .url-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .method-select-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      flex-shrink: 0;
+    }
+    .method-select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      height: 38px;
+      background: var(--bg-surface);
+      color: var(--emerald);
+      border: 1px solid var(--border-main);
+      padding: 0 32px 0 14px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-sizing: border-box;
+      line-height: 38px;
+    }
+    .method-select:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-focus);
+    }
+    .method-select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px var(--primary-glow);
+    }
+    .method-select-arrow {
+      position: absolute;
+      right: 12px;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: inherit;
+      transition: transform 0.2s ease, color 0.15s ease;
+    }
+    .method-select:focus + .method-select-arrow {
+      transform: rotate(180deg);
+    }
+    .method-select option {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 12px;
+    }
+    .method-select option[value="GET"] { color: var(--emerald); }
+    .method-select option[value="POST"] { color: var(--blue); }
+    .method-select option[value="PUT"] { color: var(--amber); }
+    .method-select option[value="DELETE"] { color: var(--rose); }
+    .method-select option[value="PATCH"] { color: var(--purple); }
+
+    .method-select-wrapper[data-method="GET"] .method-select {
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    .method-select-wrapper[data-method="GET"] .method-select-arrow {
+      color: var(--emerald);
+    }
+
+    .method-select-wrapper[data-method="POST"] .method-select {
+      color: var(--blue);
+      background: var(--blue-bg);
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+    .method-select-wrapper[data-method="POST"] .method-select-arrow {
+      color: var(--blue);
+    }
+
+    .method-select-wrapper[data-method="PUT"] .method-select {
+      color: var(--amber);
+      background: var(--amber-bg);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    .method-select-wrapper[data-method="PUT"] .method-select-arrow {
+      color: var(--amber);
+    }
+
+    .method-select-wrapper[data-method="DELETE"] .method-select {
+      color: var(--rose);
+      background: var(--rose-bg);
+      border-color: rgba(244, 63, 94, 0.3);
+    }
+    .method-select-wrapper[data-method="DELETE"] .method-select-arrow {
+      color: var(--rose);
+    }
+
+    .method-select-wrapper[data-method="PATCH"] .method-select {
+      color: var(--purple);
+      background: var(--purple-bg);
+      border-color: rgba(139, 92, 246, 0.3);
+    }
+    .method-select-wrapper[data-method="PATCH"] .method-select-arrow {
+      color: var(--purple);
+    }
+
+    .url-input-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-md);
+      padding: 0 12px;
+      transition: all 0.15s ease;
+    }
+    .url-input-wrapper:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px var(--primary-glow);
+    }
+    .url-base-prefix {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-faint);
+      user-select: none;
+      white-space: nowrap;
+    }
+    .url-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 9px 4px;
+    }
+
+    .btn-send {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 9px 20px;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+      transition: all 0.15s ease;
+    }
+    .btn-send:hover {
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+      transform: translateY(-1px);
+    }
+    .btn-send:active { transform: translateY(0); }
+    .btn-send.loading {
+      opacity: 0.8;
+      cursor: wait;
+    }
+
+    .btn-action-icon {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      color: var(--text-muted);
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-action-icon:hover {
+      color: var(--text-main);
+      border-color: var(--border-focus);
+    }
+
+    /* Workspace Body: Split between Request Config & Response */
+    .workspace-split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+    }
+
+    /* Request Section */
+    .req-pane {
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+
+    /* Response Section */
+    .res-pane {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-sidebar);
+    }
+
+    /* Sub Tabs (Params, Headers, Body, Auth) */
+    .section-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-sidebar);
+      padding: 0 16px;
+    }
+    .section-tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .section-tab-btn {
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .section-tab-btn:hover { color: var(--text-main); }
+    .section-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-badge {
+      font-size: 10px;
+      padding: 1px 5px;
+      background: var(--bg-surface);
+      border-radius: 999px;
+      color: var(--text-faint);
+    }
+
+    /* Tab Content Panes */
+    .tab-content-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    /* Tables for Params & Headers */
+    .key-value-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .key-value-table th {
+      text-align: left;
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-faint);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .key-value-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .kv-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .kv-input:focus {
+      border-color: var(--border-focus);
+    }
+    .kv-checkbox {
+      accent-color: var(--primary);
+      cursor: pointer;
+      width: 15px;
+      height: 15px;
+    }
+    .param-type-badge {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-faint);
+      background: var(--bg-surface);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .required-star { color: var(--rose); font-weight: bold; }
+
+    /* Code Editor / Body Tab */
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .editor-body-textarea {
+      width: 100%;
+      height: 280px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-main);
+      outline: none;
+      resize: vertical;
+      white-space: pre;
+    }
+    .editor-body-textarea:focus {
+      border-color: var(--border-focus);
+    }
+
+    /* Auth Tab */
+    .auth-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .auth-card h4 {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .auth-tip {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      background: rgba(37, 99, 235, 0.06);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    /* Response View Area */
+    .response-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      min-height: 48px;
+    }
+    .res-pills-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .res-status-pill {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-2xx { background: var(--emerald-bg); color: var(--emerald); border: 1px solid rgba(16,185,129,0.25); }
+    .status-4xx { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+    .status-5xx { background: var(--rose-bg); color: var(--rose); border: 1px solid rgba(244,63,94,0.25); }
+    .res-metric {
+      font-size: 11px;
+      color: var(--text-faint);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .res-metric strong { color: var(--text-muted); font-family: var(--font-mono); }
+
+    .response-body-viewer {
+      flex: 1;
+      overflow: auto;
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      background: var(--bg-app);
+      user-select: text;
+    }
+    .response-empty-state {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-faint);
+      gap: 12px;
+      text-align: center;
+      padding: 30px;
+    }
+    .response-empty-state svg { width: 48px; height: 48px; stroke: var(--border-main); }
+
+    /* JSON Syntax Highlighting */
+    .json-key { color: #38bdf8; }
+    .json-string { color: #34d399; }
+    .json-number { color: #fbbf24; }
+    .json-boolean { color: #818cf8; }
+    .json-null { color: #94a3b8; font-style: italic; }
+
+    html.light .json-key { color: #0284c7; }
+    html.light .json-string { color: #059669; }
+    html.light .json-number { color: #d97706; }
+    html.light .json-boolean { color: #4f46e5; }
+    html.light .json-null { color: #64748b; }
+
+    /* Quick Token Save Toast / Action */
+    .quick-token-banner {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(14, 165, 233, 0.1));
+      border: 1px solid rgba(37, 99, 235, 0.3);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .quick-token-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #93c5fd;
+    }
+    html.light .quick-token-text {
+      color: #1d4ed8;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      width: 540px;
+      max-width: 90vw;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      max-height: 70vh;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: var(--bg-sidebar);
+    }
+
+    /* Keyboard Shortcuts Pill */
+    .kbd-shortcut {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      border-radius: 4px;
+      padding: 2px 5px;
+      color: var(--text-faint);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="callora-navbar">
+    <div class="brand-section" onclick="resetToHome()">
+      <div class="brand-logo">
+        <!-- Callora Signal / API Waves Icon -->
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a10 10 0 1 0 10 10"></path>
+          <path d="M16 12a4 4 0 1 1-4-4"></path>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
+          <path d="M16.5 3.5L20.5 7.5"></path>
+          <path d="M20.5 3.5V7.5H16.5"></path>
+        </svg>
+      </div>
+      <div class="brand-title">
+        Callora
+        <span class="brand-badge" id="specMetaBadge">API Studio</span>
+      </div>
+    </div>
+
+    <!-- Center controls -->
+    <div class="nav-controls">
+      <!-- Environment Switcher -->
+      <div class="nav-pill" id="envBtn" onclick="openEnvModal()">
+        <span class="indicator-dot"></span>
+        <span id="activeEnvLabel">Local (8080)</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+
+      <!-- Auth Quick Indicator -->
+      <div class="nav-pill" id="quickAuthPill" onclick="switchToAuthTab()">
+        <span id="quickAuthStatus" style="display: flex; align-items: center; gap: 6px;">
+          <svg id="quickAuthIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle></svg>
+          <span id="quickAuthLabel">Auth: None</span>
+        </span>
+      </div>
+
+      <!-- Spec Reload -->
+      <div class="nav-pill" onclick="loadSpec()" title="Reload OpenAPI Spec">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+        <span>Reload Spec</span>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button type="button" class="nav-pill" id="themeBtn" onclick="toggleTheme()" title="Switch to Light theme">
+        <span id="themeIcon" style="display: inline-flex; align-items: center; justify-content: center;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+        </span>
+        <span id="themeLabel" style="font-size: 12px; font-weight: 500;">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="callora-main">
+    <!-- Left Sidebar -->
+    <aside class="callora-sidebar">
+      <div class="sidebar-tabs">
+        <button class="sidebar-tab-btn active" id="tabEndpointsBtn" onclick="switchSidebarTab('endpoints')">Endpoints</button>
+        <button class="sidebar-tab-btn" id="tabHistoryBtn" onclick="switchSidebarTab('history')">History (<span id="historyCount">0</span>)</button>
+        <button class="sidebar-tab-btn" id="tabEnvBtn" onclick="openEnvModal()">Variables</button>
+      </div>
+
+      <div class="sidebar-search-box" id="sidebarSearchSection">
+        <div class="search-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="search-input" id="endpointSearchInput" placeholder="Filter endpoints... (Ctrl+K)" oninput="filterEndpoints()">
+        </div>
+        <div class="method-filters">
+          <button class="method-filter-btn active" data-method="ALL" onclick="setMethodFilter('ALL')">ALL</button>
+          <button class="method-filter-btn" data-method="GET" onclick="setMethodFilter('GET')">GET</button>
+          <button class="method-filter-btn" data-method="POST" onclick="setMethodFilter('POST')">POST</button>
+          <button class="method-filter-btn" data-method="PUT" onclick="setMethodFilter('PUT')">PUT</button>
+          <button class="method-filter-btn" data-method="PATCH" onclick="setMethodFilter('PATCH')">PATCH</button>
+          <button class="method-filter-btn" data-method="DELETE" onclick="setMethodFilter('DELETE')">DEL</button>
+        </div>
+      </div>
+
+      <!-- Endpoints List -->
+      <div class="sidebar-list" id="endpointsList">
+        <div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">
+          Loading OpenAPI specification...
+        </div>
+      </div>
+
+      <!-- History List -->
+      <div class="sidebar-list" id="historyList" style="display: none;">
+        <!-- Filled dynamically -->
+      </div>
+    </aside>
+
+    <!-- Center Workspace -->
+    <section class="callora-workspace">
+      <!-- Request Bar -->
+      <div class="request-bar-container">
+        <div class="request-meta-header">
+          <div class="endpoint-summary-title">
+            <span id="activeEndpointTag" class="endpoint-tag-pill">API</span>
+            <span id="activeEndpointSummary">Select an endpoint</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-action-icon" onclick="copyCurl()" title="Copy as cURL">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span>cURL</span>
+            </button>
+            <button class="btn-action-icon" onclick="resetActiveRequest()" title="Reset request to defaults">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="endpoint-desc" id="activeEndpointDesc">Choose any endpoint from the left sidebar to start testing.</p>
+
+        <!-- URL Input Row -->
+        <div class="url-bar-row">
+          <div class="method-select-wrapper" id="methodSelectWrapper" data-method="GET">
+            <select id="requestMethodSelect" class="method-select" onchange="onMethodChanged()">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="DELETE">DELETE</option>
+              <option value="PATCH">PATCH</option>
+            </select>
+            <div class="method-select-arrow" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+          </div>
+          <div class="url-input-wrapper">
+            <span class="url-base-prefix" id="urlBasePrefix">http://localhost:8080</span>
+            <input type="text" class="url-input" id="requestPathInput" placeholder="/api/v1/owner/..." oninput="onPathInputManual()">
+          </div>
+          <button class="btn-send" id="sendBtn" onclick="executeRequest()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            <span>Send</span>
+            <span class="kbd-shortcut" style="color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.15); border: none;">⌘↵</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Split View: Request Configuration vs Response Inspector -->
+      <div class="workspace-split">
+        <!-- Request Builder Panel -->
+        <div class="req-pane">
+          <div class="section-tabs-bar">
+            <div class="section-tabs">
+              <button class="section-tab-btn active" id="reqTabParamsBtn" onclick="switchReqTab('params')">
+                Params <span class="tab-badge" id="paramsCountBadge">0</span>
+              </button>
+              <button class="section-tab-btn" id="reqTabHeadersBtn" onclick="switchReqTab('headers')">
+                Headers <span class="tab-badge" id="headersCountBadge">0</span>
+              </button>
+              <button class="section-tab-btn" id="reqTabBodyBtn" onclick="switchReqTab('body')">
+                Body
+              </button>
+              <button class="section-tab-btn" id="reqTabAuthBtn" onclick="switchReqTab('auth')">
+                Auth
+              </button>
+            </div>
+            <div style="font-size: 11px; color: var(--text-faint);">
+              Credentials: <strong>include</strong>
+            </div>
+          </div>
+
+          <!-- Tab 1: Params -->
+          <div class="tab-content-area" id="reqAreaParams">
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Path & Query Parameters</span>
+              <button class="nav-pill" onclick="addCustomParam()">+ Add Param</button>
+            </div>
+            <table class="key-value-table" id="paramsTable">
+              <thead>
+                <tr>
+                  <th style="width: 32px;"></th>
+                  <th style="width: 35%;">Key</th>
+                  <th>Value</th>
+                  <th style="width: 80px;">Type</th>
+                </tr>
+              </thead>
+              <tbody id="paramsTableBody">
+                <tr><td colspan="4" style="color: var(--text-faint); text-align: center; padding: 20px;">No parameters for this endpoint</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tab 2: Headers -->
+          <div class="tab-content-area" id="reqAreaHeaders" style="display: none;">
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Request Headers</span>
+              <button class="nav-pill" onclick="addCustomHeader()">+ Add Header</button>
+            </div>
+            <table class="key-value-table" id="headersTable">
+              <thead>
+                <tr>
+                  <th style="width: 32px;"></th>
+                  <th style="width: 40%;">Header</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody id="headersTableBody">
+                <!-- Dynamically filled -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tab 3: Body -->
+          <div class="tab-content-area" id="reqAreaBody" style="display: none;">
+            <div class="editor-toolbar">
+              <div style="display: flex; gap: 6px;">
+                <span class="nav-pill active" style="font-size: 11px;">JSON</span>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="nav-pill" onclick="generateMockBody()" title="Generate sample payload from OpenAPI schema" style="display: inline-flex; align-items: center; gap: 6px;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                  <span>Generate Mock Data</span>
+                </button>
+                <button class="nav-pill" onclick="formatRequestBodyJSON()" title="Beautify JSON">
+                  Beautify
+                </button>
+              </div>
+            </div>
+            <textarea class="editor-body-textarea" id="requestBodyTextarea" placeholder='{\n  "key": "value"\n}'></textarea>
+            <div id="bodySchemaHelp" style="margin-top: 10px; font-size: 11px; color: var(--text-faint);"></div>
+          </div>
+
+          <!-- Tab 4: Auth -->
+          <div class="tab-content-area" id="reqAreaAuth" style="display: none;">
+            <div class="auth-card">
+              <h4>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Authentication Settings
+              </h4>
+              <p style="font-size: 12px; color: var(--text-muted);">Configure how authentication is sent for requests.</p>
+              
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 11px; font-weight: 600; color: var(--text-faint); text-transform: uppercase;">Auth Type</label>
+                <select id="authTypeSelect" class="kv-input" onchange="onAuthTypeChange()">
+                  <option value="inherit">Bearer Token (Environment {{token}})</option>
+                  <option value="bearer">Bearer Token (Manual Token)</option>
+                  <option value="cookie">Cookie (Cross-Site HttpOnly Cookie)</option>
+                  <option value="none">No Auth</option>
+                </select>
+              </div>
+
+              <div id="bearerTokenGroup" style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 11px; font-weight: 600; color: var(--text-faint); text-transform: uppercase;">JWT Token</label>
+                <input type="text" class="kv-input" id="authBearerTokenInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." oninput="onAuthTokenInput()">
+                <div style="display: flex; gap: 8px; margin-top: 4px;">
+                  <button class="nav-pill" onclick="saveTokenToEnv()">Save to Environment ({{token}})</button>
+                  <button class="nav-pill" onclick="clearToken()">Clear Token</button>
+                </div>
+              </div>
+
+              <div class="auth-tip" style="display: flex; gap: 8px; align-items: flex-start;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                <div>
+                  <strong>Cookie &amp; Token Auth:</strong> Callora uses <code>credentials: 'include'</code> so same-origin <code>HttpOnly</code> session cookies are transmitted automatically, or save a Bearer JWT token here to populate <code>{{token}}</code> across secured endpoints.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Response Inspector Panel -->
+        <div class="res-pane">
+          <div class="response-status-bar">
+            <div class="res-pills-row" id="responsePillsRow">
+              <span class="res-status-pill status-2xx" id="resStatusBadge" style="display: none;">200 OK</span>
+              <span class="res-metric" id="resTimeMetric" style="display: none;">Time: <strong id="resTimeVal">0ms</strong></span>
+              <span class="res-metric" id="resSizeMetric" style="display: none;">Size: <strong id="resSizeVal">0 B</strong></span>
+            </div>
+            <div style="display: flex; gap: 6px;" id="responseActionsRow">
+              <button class="nav-pill" id="copyResBtn" onclick="copyResponse()" style="display: none;">Copy</button>
+            </div>
+          </div>
+
+          <div class="section-tabs-bar" id="resTabsBar" style="display: none;">
+            <div class="section-tabs">
+              <button class="section-tab-btn active" id="resTabPrettyBtn" onclick="switchResTab('pretty')">Pretty</button>
+              <button class="section-tab-btn" id="resTabRawBtn" onclick="switchResTab('raw')">Raw</button>
+              <button class="section-tab-btn" id="resTabHeadersBtn" onclick="switchResTab('headers')">Headers (<span id="resHeadersCount">0</span>)</button>
+            </div>
+          </div>
+
+          <div class="response-body-viewer" id="responseViewer">
+            <div class="response-empty-state" id="responseEmptyState">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              <div>
+                <p style="font-weight: 600; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">No Response Yet</p>
+                <p style="font-size: 12px;">Click <strong>Send</strong> or press <span class="kbd-shortcut">⌘ + Enter</span> to execute the request.</p>
+              </div>
+            </div>
+            <div id="quickTokenBanner" class="quick-token-banner" style="display: none;">
+              <span class="quick-token-text" style="display: inline-flex; align-items: center; gap: 6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                <span>Authentication Token detected in response!</span>
+              </span>
+              <button class="btn-send" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px;" onclick="useDetectedToken()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Use as Auth Token</span>
+              </button>
+            </div>
+            <pre id="responseContentPretty" style="display: none;"></pre>
+            <pre id="responseContentRaw" style="display: none;"></pre>
+            <div id="responseContentHeaders" style="display: none;">
+              <table class="key-value-table" id="resHeadersTable">
+                <thead><tr><th>Header</th><th>Value</th></tr></thead>
+                <tbody id="resHeadersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Environment Variables Modal -->
+  <div class="modal-overlay" id="envModal" onclick="closeEnvModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 style="font-size: 15px; font-weight: 700;">Environment Variables</h3>
+        <button class="nav-pill" onclick="closeEnvModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+          Use <code>{{variableName}}</code> anywhere in the URL bar, headers, or body.
+        </p>
+        <table class="key-value-table" style="margin-bottom: 12px;">
+          <thead>
+            <tr>
+              <th style="width: 35%;">Variable</th>
+              <th>Value</th>
+              <th style="width: 32px;"></th>
+            </tr>
+          </thead>
+          <tbody id="envTableBody">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+        <button class="nav-pill" onclick="addEnvRow()">+ Add Variable</button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-action-icon" onclick="closeEnvModal()">Cancel</button>
+        <button class="btn-send" onclick="saveEnvironment()">Save Variables</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configuration from Go Template (with static HTML fallbacks)
+    const CALLORA_CONFIG = {
+      title: "[[.Title]]",
+      specUrl: "[[.SpecURL]]",
+      basePath: "[[.BasePath]]",
+      theme: "[[.Theme]]"
+    };
+
+    const UNRENDERED_PREFIX = String.fromCharCode(91, 91);
+    if (!CALLORA_CONFIG.title || CALLORA_CONFIG.title.startsWith(UNRENDERED_PREFIX)) {
+      CALLORA_CONFIG.title = "Callora | API Studio";
+      document.title = CALLORA_CONFIG.title;
+    }
+    if (!CALLORA_CONFIG.specUrl || CALLORA_CONFIG.specUrl.startsWith(UNRENDERED_PREFIX)) {
+      CALLORA_CONFIG.specUrl = "./callora.json";
+    }
+    if (!CALLORA_CONFIG.basePath || CALLORA_CONFIG.basePath.startsWith(UNRENDERED_PREFIX)) {
+      CALLORA_CONFIG.basePath = "/";
+    }
+    if (!CALLORA_CONFIG.theme || CALLORA_CONFIG.theme.startsWith(UNRENDERED_PREFIX)) {
+      CALLORA_CONFIG.theme = "dark";
+    }
+
+    // State
+    let openApiSpec = null;
+    let selectedEndpoint = null;
+    let currentMethodFilter = 'ALL';
+    let requestHistory = [];
+    let detectedTokenInLastResponse = null;
+
+    // Environment & Storage
+    let envVariables = {
+      baseUrl: window.location.origin,
+      token: ""
+    };
+
+    // Vector Icon Definitions
+    const ICONS = {
+      sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>',
+      moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>'
+    };
+
+    function initApp() {
+      loadSavedTheme();
+      loadSavedEnvironment();
+      loadSavedHistory();
+      initKeyboardShortcuts();
+      loadSpec();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+
+    function applyThemeUI(isDark) {
+      const iconEl = document.getElementById("themeIcon");
+      const labelEl = document.getElementById("themeLabel");
+      const btnEl = document.getElementById("themeBtn");
+      if (isDark) {
+        if (iconEl) iconEl.innerHTML = ICONS.sun;
+        if (labelEl) labelEl.textContent = "Light";
+        if (btnEl) btnEl.title = "Switch to Light theme";
+      } else {
+        if (iconEl) iconEl.innerHTML = ICONS.moon;
+        if (labelEl) labelEl.textContent = "Dark";
+        if (btnEl) btnEl.title = "Switch to Dark theme";
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle("dark");
+      document.documentElement.classList.toggle("light", !isDark);
+      applyThemeUI(isDark);
+      localStorage.setItem("callora_theme", isDark ? "dark" : "light");
+    }
+
+    function loadSavedTheme() {
+      const saved = localStorage.getItem("callora_theme") || CALLORA_CONFIG.theme || "dark";
+      const isDark = saved === "dark";
+      if (isDark) {
+        document.documentElement.classList.add("dark");
+        document.documentElement.classList.remove("light");
+      } else {
+        document.documentElement.classList.remove("dark");
+        document.documentElement.classList.add("light");
+      }
+      applyThemeUI(isDark);
+    }
+
+    function loadSavedEnvironment() {
+      try {
+        const saved = localStorage.getItem("callora_env");
+        if (saved) {
+          envVariables = Object.assign(envVariables, JSON.parse(saved));
+        }
+      } catch (e) {}
+      if (!envVariables.baseUrl) envVariables.baseUrl = window.location.origin;
+      updateEnvPill();
+      updateAuthPill();
+    }
+
+    function saveEnvironment() {
+      const rows = document.querySelectorAll("#envTableBody tr");
+      const updated = {};
+      rows.forEach(r => {
+        const k = r.querySelector(".env-key")?.value?.trim();
+        const v = r.querySelector(".env-val")?.value?.trim() || "";
+        if (k) updated[k] = v;
+      });
+      if (!updated.baseUrl) updated.baseUrl = window.location.origin;
+      envVariables = updated;
+      localStorage.setItem("callora_env", JSON.stringify(envVariables));
+      updateEnvPill();
+      updateAuthPill();
+      closeEnvModal();
+    }
+
+    function updateEnvPill() {
+      const el = document.getElementById("activeEnvLabel");
+      if (el) el.textContent = `Local (${envVariables.baseUrl.replace(/^https?:\/\//, '')})`;
+      const prefixEl = document.getElementById("urlBasePrefix");
+      if (prefixEl) prefixEl.textContent = envVariables.baseUrl;
+    }
+
+    function updateAuthPill() {
+      const icon = document.getElementById("quickAuthIcon");
+      const label = document.getElementById("quickAuthLabel");
+      if (envVariables.token) {
+        if (icon) {
+          icon.innerHTML = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>';
+          icon.style.stroke = "var(--emerald)";
+        }
+        if (label) {
+          label.textContent = "Auth: Bearer active";
+          label.style.color = "var(--emerald)";
+        }
+      } else {
+        if (icon) {
+          icon.innerHTML = '<circle cx="12" cy="12" r="9"></circle>';
+          icon.style.stroke = "var(--text-faint)";
+        }
+        if (label) {
+          label.textContent = "Auth: None";
+          label.style.color = "var(--text-muted)";
+        }
+      }
+      const tokenInput = document.getElementById("authBearerTokenInput");
+      if (tokenInput && !tokenInput.value && envVariables.token) {
+        tokenInput.value = envVariables.token;
+      }
+    }
+
+    // Spec Loader
+    async function loadSpec() {
+      const listEl = document.getElementById("endpointsList");
+      listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">Loading API specification...</div>';
+
+      const basePath = window.location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '');
+      const candidateUrls = [
+        CALLORA_CONFIG.specUrl,
+        basePath + '/callora.json',
+        './callora.json',
+        '/callora/callora.json',
+        '/callora/spec.json',
+        '/v3/api-docs',
+        '/openapi.json',
+        '/swagger/doc.json',
+        'callora.json'
+      ].filter((u, idx, arr) => u && arr.indexOf(u) === idx);
+
+      let lastError = null;
+      for (const url of candidateUrls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            openApiSpec = await res.json();
+            applySpecMetadata(openApiSpec);
+            renderEndpointsTree();
+            return;
+          }
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      listEl.innerHTML = `
+        <div style="padding: 20px; text-align: center; color: var(--rose); font-size: 12px;">
+          <p><strong>Failed to load API specification</strong></p>
+          <p style="margin: 6px 0; color: var(--text-faint);">${lastError ? lastError.message : 'HTTP 404 Not Found'}</p>
+          <button class="nav-pill" style="margin: 8px auto;" onclick="loadSpec()">Retry</button>
+        </div>
+      `;
+    }
+
+    function applySpecMetadata(spec) {
+      if (!spec) return;
+      const badge = document.getElementById("specMetaBadge");
+      if (spec.info && spec.info.title) {
+        if (badge) {
+          badge.textContent = spec.info.version ? `${spec.info.title} · v${spec.info.version}` : spec.info.title;
+        }
+        if (CALLORA_CONFIG.title === "Callora | API Studio") {
+          document.title = `${spec.info.title} | Callora`;
+        }
+      }
+
+      // Infer default baseUrl from OpenAPI 3 servers or Swagger 2 host if user hasn't saved one
+      const hasSavedEnv = !!localStorage.getItem("callora_env");
+      if (!hasSavedEnv) {
+        if (Array.isArray(spec.servers) && spec.servers.length > 0 && spec.servers[0].url) {
+          const srv = spec.servers[0].url;
+          if (/^https?:\/\//i.test(srv)) {
+            envVariables.baseUrl = srv.replace(/\/+$/, '');
+          } else if (srv.startsWith("/")) {
+            envVariables.baseUrl = window.location.origin + (srv === "/" ? "" : srv.replace(/\/+$/, ''));
+          }
+        } else if (spec.host) {
+          const scheme = (Array.isArray(spec.schemes) && spec.schemes[0]) || window.location.protocol.replace(':', '') || 'http';
+          const bp = spec.basePath && spec.basePath !== '/' ? spec.basePath.replace(/\/+$/, '') : '';
+          envVariables.baseUrl = `${scheme}://${spec.host}${bp}`;
+        }
+        updateEnvPill();
+      }
+    }
+
+    // Render Endpoints Tree
+    function renderEndpointsTree() {
+      if (!openApiSpec || !openApiSpec.paths) return;
+      const listEl = document.getElementById("endpointsList");
+      listEl.innerHTML = "";
+
+      const tagGroups = {};
+
+      for (const [path, pathItem] of Object.entries(openApiSpec.paths)) {
+        if (!pathItem || typeof pathItem !== 'object') continue;
+        const pathLevelParams = Array.isArray(pathItem.parameters) ? pathItem.parameters : [];
+        for (const [method, details] of Object.entries(pathItem)) {
+          const upperMethod = method.toUpperCase();
+          if (["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"].indexOf(upperMethod) === -1) continue;
+          if (!details || typeof details !== 'object') continue;
+
+          const tags = details.tags && details.tags.length ? details.tags : ["General"];
+          tags.forEach(tag => {
+            if (!tagGroups[tag]) tagGroups[tag] = [];
+            tagGroups[tag].push({
+              path,
+              method: upperMethod,
+              details,
+              pathParams: pathLevelParams,
+              summary: details.summary || details.operationId || path,
+              tag
+            });
+          });
+        }
+      }
+
+      let firstEndpoint = null;
+
+      for (const [tag, endpoints] of Object.entries(tagGroups)) {
+        const groupEl = document.createElement("div");
+        groupEl.className = "tag-group";
+        groupEl.setAttribute("data-tag", tag);
+
+        const headerEl = document.createElement("div");
+        headerEl.className = "tag-header";
+        headerEl.innerHTML = `
+          <span>${tag}</span>
+          <span class="tag-count">${endpoints.length}</span>
+        `;
+        groupEl.appendChild(headerEl);
+
+        const itemsContainer = document.createElement("div");
+        itemsContainer.className = "tag-items";
+
+        endpoints.forEach(ep => {
+          if (!firstEndpoint) firstEndpoint = ep;
+
+          const itemEl = document.createElement("div");
+          itemEl.className = "endpoint-item";
+          itemEl.setAttribute("data-method", ep.method);
+          itemEl.setAttribute("data-path", ep.path);
+          itemEl.setAttribute("data-search", `${ep.method} ${ep.path} ${ep.summary}`.toLowerCase());
+
+          itemEl.innerHTML = `
+            <span class="method-badge method-${ep.method.toLowerCase()}">${ep.method}</span>
+            <span class="endpoint-path" title="${ep.summary}">${ep.path}</span>
+          `;
+
+          itemEl.onclick = () => selectEndpoint(ep, itemEl);
+          itemsContainer.appendChild(itemEl);
+        });
+
+        groupEl.appendChild(itemsContainer);
+        listEl.appendChild(groupEl);
+      }
+
+      if (firstEndpoint) {
+        const firstEl = listEl.querySelector(".endpoint-item");
+        if (firstEl) selectEndpoint(firstEndpoint, firstEl);
+      } else {
+        listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">No endpoints found in specification</div>';
+      }
+    }
+
+    function resetActiveRequest() {
+      if (!selectedEndpoint) return;
+      const activeEl = document.querySelector(".endpoint-item.active");
+      selectEndpoint(selectedEndpoint, activeEl);
+    }
+
+    // Select Endpoint
+    function selectEndpoint(ep, itemEl) {
+      selectedEndpoint = ep;
+      document.querySelectorAll(".endpoint-item").forEach(el => el.classList.remove("active"));
+      if (itemEl) itemEl.classList.add("active");
+
+      document.getElementById("activeEndpointTag").textContent = ep.tag || "API";
+      document.getElementById("activeEndpointSummary").textContent = ep.summary || ep.path;
+      document.getElementById("activeEndpointDesc").textContent = ep.details.description || "No description provided.";
+
+      const methodSelect = document.getElementById("requestMethodSelect");
+      methodSelect.value = ep.method;
+      updateMethodSelectStyle(ep.method);
+
+      document.getElementById("requestPathInput").value = ep.path;
+
+      // Populate Parameters
+      renderParams(ep);
+      // Populate Headers
+      renderHeaders(ep);
+      // Populate Body
+      renderBody(ep);
+
+      // Reset response viewer
+      clearResponse();
+    }
+
+    function onMethodChanged() {
+      const m = document.getElementById("requestMethodSelect").value;
+      updateMethodSelectStyle(m);
+    }
+
+    function updateMethodSelectStyle(method) {
+      if (!method) return;
+      const upper = method.toUpperCase();
+      const select = document.getElementById("requestMethodSelect");
+      if (select && select.value !== upper) {
+        select.value = upper;
+      }
+      const wrapper = document.getElementById("methodSelectWrapper");
+      if (wrapper) {
+        wrapper.setAttribute("data-method", upper);
+      }
+    }
+
+    function mergeEndpointParams(ep) {
+      const merged = [];
+      const seen = new Map();
+      const all = [...(ep.pathParams || []), ...(ep.details.parameters || [])];
+      all.forEach(p => {
+        if (!p || !p.name) return;
+        const key = `${p.in || 'query'}:${p.name}`;
+        if (seen.has(key)) {
+          merged[seen.get(key)] = p;
+        } else {
+          seen.set(key, merged.length);
+          merged.push(p);
+        }
+      });
+      return merged;
+    }
+
+    // Render Parameters (Path & Query)
+    function renderParams(ep) {
+      const tbody = document.getElementById("paramsTableBody");
+      tbody.innerHTML = "";
+
+      const params = mergeEndpointParams(ep);
+      const relevant = params.filter(p => p.in === "path" || p.in === "query");
+
+      // Also extract any :param or {param} in path that might not be in parameters
+      const colonMatches = ep.path.match(/:([a-zA-Z0-9_]+)/g) || [];
+      colonMatches.forEach(m => {
+        const name = m.substring(1);
+        if (!relevant.find(p => p.name === name && p.in === "path")) {
+          relevant.push({ name, in: "path", required: true, type: "string" });
+        }
+      });
+      const braceMatches = ep.path.match(/\{([a-zA-Z0-9_]+)\}/g) || [];
+      braceMatches.forEach(m => {
+        const name = m.slice(1, -1);
+        if (!relevant.find(p => p.name === name && p.in === "path")) {
+          relevant.push({ name, in: "path", required: true, type: "string" });
+        }
+      });
+
+      document.getElementById("paramsCountBadge").textContent = relevant.length;
+
+      if (!relevant.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color: var(--text-faint); text-align: center; padding: 20px;">No query or path parameters for this endpoint</td></tr>';
+        return;
+      }
+
+      relevant.forEach(p => {
+        const tr = document.createElement("tr");
+        tr.className = "param-row";
+        tr.setAttribute("data-in", p.in);
+        tr.setAttribute("data-name", p.name);
+
+        const paramType = (p.schema && p.schema.type) || p.type || "string";
+        let defaultVal = (p.schema && p.schema.default !== undefined ? p.schema.default : p.default) ?? "";
+        if (defaultVal === "" && p.example !== undefined) defaultVal = p.example;
+        if (defaultVal === "" && p.schema && p.schema.example !== undefined) defaultVal = p.schema.example;
+        if (envVariables[p.name] !== undefined && envVariables[p.name] !== "") {
+          defaultVal = envVariables[p.name];
+        }
+
+        tr.innerHTML = `
+          <td><input type="checkbox" class="kv-checkbox" checked onchange="recomputeURLFromParams()"></td>
+          <td>
+            <span style="font-family: var(--font-mono); font-weight: 600;">${p.name}</span>
+            ${p.required ? '<span class="required-star">*</span>' : ''}
+            <div style="font-size: 10px; color: var(--text-faint);">${p.in} param ${p.description ? '— ' + p.description : ''}</div>
+          </td>
+          <td>
+            <input type="text" class="kv-input param-value" value="${String(defaultVal).replace(/"/g, '&quot;')}" placeholder="${paramType}" oninput="recomputeURLFromParams()">
+          </td>
+          <td><span class="param-type-badge">${paramType}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      recomputeURLFromParams();
+    }
+
+    function recomputeURLFromParams() {
+      if (!selectedEndpoint) return;
+      let path = selectedEndpoint.path;
+      const queryParts = [];
+
+      const rows = document.querySelectorAll("#paramsTableBody tr.param-row");
+      rows.forEach(tr => {
+        const checked = tr.querySelector(".kv-checkbox").checked;
+        const name = tr.getAttribute("data-name");
+        const inType = tr.getAttribute("data-in");
+        const val = tr.querySelector(".param-value").value.trim();
+
+        if (inType === "path") {
+          // Replace both {id} and :id styles
+          path = path.replace(`{${name}}`, val || `{${name}}`);
+          path = path.replace(`:${name}`, val || `:${name}`);
+        } else if (inType === "query" && checked && val) {
+          queryParts.push(`${encodeURIComponent(name)}=${encodeURIComponent(val)}`);
+        }
+      });
+
+      if (queryParts.length) {
+        path += (path.includes("?") ? "&" : "?") + queryParts.join("&");
+      }
+
+      document.getElementById("requestPathInput").value = path;
+    }
+
+    function onPathInputManual() {
+      // User typed directly in URL bar
+    }
+
+    function addCustomParam() {
+      const tbody = document.getElementById("paramsTableBody");
+      if (tbody.querySelector("td[colspan]")) tbody.innerHTML = "";
+      const tr = document.createElement("tr");
+      tr.className = "param-row";
+      tr.setAttribute("data-in", "query");
+      tr.innerHTML = `
+        <td><input type="checkbox" class="kv-checkbox" checked onchange="recomputeURLFromParams()"></td>
+        <td><input type="text" class="kv-input param-custom-key" placeholder="param_name" oninput="onCustomParamKeyChange(this)"></td>
+        <td><input type="text" class="kv-input param-value" placeholder="value" oninput="recomputeURLFromParams()"></td>
+        <td><span class="param-type-badge">custom</span></td>
+      `;
+      tbody.appendChild(tr);
+    }
+    function onCustomParamKeyChange(input) {
+      input.closest("tr").setAttribute("data-name", input.value.trim());
+      recomputeURLFromParams();
+    }
+
+    // Render Headers
+    function renderHeaders(ep) {
+      const tbody = document.getElementById("headersTableBody");
+      tbody.innerHTML = "";
+
+      const hasRequestBody = Boolean(ep.details.requestBody) || (ep.details.parameters || []).some(p => p.in === "body");
+      const defaultHeaders = [
+        { key: "Content-Type", value: "application/json", active: hasRequestBody || (ep.method !== "GET" && ep.method !== "DELETE" && ep.method !== "HEAD") }
+      ];
+
+      // Header parameters from OpenAPI spec
+      mergeEndpointParams(ep).filter(p => p.in === "header").forEach(hp => {
+        const val = (hp.schema && hp.schema.default) || hp.default || hp.example || "";
+        defaultHeaders.push({
+          key: hp.name,
+          value: val,
+          active: Boolean(hp.required || val)
+        });
+      });
+
+      // Check operation-level or global security definitions
+      const hasOpSecurity = Array.isArray(ep.details.security) && ep.details.security.length > 0;
+      const hasGlobalSecurity = !ep.details.security && Array.isArray(openApiSpec?.security) && openApiSpec.security.length > 0;
+      if (hasOpSecurity || hasGlobalSecurity) {
+        if (!defaultHeaders.some(h => h.key.toLowerCase() === "authorization")) {
+          defaultHeaders.push({
+            key: "Authorization",
+            value: envVariables.token ? `Bearer ${envVariables.token}` : "Bearer {{token}}",
+            active: true
+          });
+        }
+      }
+
+      document.getElementById("headersCountBadge").textContent = defaultHeaders.length;
+
+      defaultHeaders.forEach(h => {
+        addHeaderRow(h.key, h.value, h.active);
+      });
+    }
+
+    function addHeaderRow(key = "", val = "", active = true) {
+      const tbody = document.getElementById("headersTableBody");
+      const tr = document.createElement("tr");
+      tr.className = "header-row";
+      tr.innerHTML = `
+        <td><input type="checkbox" class="kv-checkbox" ${active ? 'checked' : ''}></td>
+        <td><input type="text" class="kv-input header-key" value="${String(key).replace(/"/g, '&quot;')}" placeholder="Header-Name"></td>
+        <td><input type="text" class="kv-input header-val" value="${String(val).replace(/"/g, '&quot;')}" placeholder="Header-Value"></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function addCustomHeader() {
+      addHeaderRow("", "", true);
+    }
+
+    function extractBodySchema(ep) {
+      if (!ep || !ep.details) return null;
+      // OpenAPI 3.x requestBody
+      if (ep.details.requestBody && ep.details.requestBody.content) {
+        const content = ep.details.requestBody.content;
+        if (content["application/json"] && content["application/json"].schema) {
+          return content["application/json"].schema;
+        }
+        for (const media of Object.values(content)) {
+          if (media && media.schema) return media.schema;
+        }
+      }
+      // Swagger 2.0 body parameter
+      const bodyParam = (ep.details.parameters || []).find(p => p.in === "body");
+      if (bodyParam && bodyParam.schema) {
+        return bodyParam.schema;
+      }
+      return null;
+    }
+
+    // Render Request Body
+    function renderBody(ep) {
+      const textarea = document.getElementById("requestBodyTextarea");
+      const help = document.getElementById("bodySchemaHelp");
+
+      const schema = extractBodySchema(ep);
+      if (!schema && (ep.method === "GET" || ep.method === "DELETE" || ep.method === "HEAD")) {
+        textarea.value = "";
+        help.textContent = "This method typically does not include a request body.";
+        return;
+      }
+
+      if (schema) {
+        const schemaName = schema.$ref ? schema.$ref.split('/').pop() : (schema.type || 'inline');
+        help.innerHTML = `Schema: <code>${schemaName}</code>`;
+        generateMockBody();
+      } else {
+        textarea.value = "{}";
+        help.textContent = "No schema specified for request body.";
+      }
+    }
+
+    // Mock Body Generator from OpenAPI 2.0 / 3.0 Schema Definitions
+    function generateMockBody() {
+      if (!selectedEndpoint || !openApiSpec) return;
+      const schema = extractBodySchema(selectedEndpoint);
+      if (!schema) {
+        document.getElementById("requestBodyTextarea").value = "{}";
+        return;
+      }
+
+      const mock = resolveSchemaMock(schema, new Set());
+      document.getElementById("requestBodyTextarea").value = JSON.stringify(mock, null, 2);
+    }
+
+    function lookupSchemaRef(ref) {
+      if (!ref || !openApiSpec) return null;
+      if (ref.startsWith("#/components/schemas/")) {
+        const name = ref.slice("#/components/schemas/".length);
+        return openApiSpec.components?.schemas?.[name] || null;
+      }
+      if (ref.startsWith("#/definitions/")) {
+        const name = ref.slice("#/definitions/".length);
+        return openApiSpec.definitions?.[name] || null;
+      }
+      return null;
+    }
+
+    function resolveSchemaMock(schema, visited = new Set()) {
+      if (!schema) return {};
+      if (schema.example !== undefined) return schema.example;
+
+      if (schema.$ref) {
+        if (visited.has(schema.$ref)) return {};
+        const nextVisited = new Set(visited);
+        nextVisited.add(schema.$ref);
+        const target = lookupSchemaRef(schema.$ref);
+        return target ? resolveSchemaMock(target, nextVisited) : {};
+      }
+
+      if (Array.isArray(schema.allOf) && schema.allOf.length > 0) {
+        const merged = {};
+        schema.allOf.forEach(sub => {
+          const part = resolveSchemaMock(sub, visited);
+          if (part && typeof part === "object" && !Array.isArray(part)) {
+            Object.assign(merged, part);
+          }
+        });
+        return merged;
+      }
+
+      if (Array.isArray(schema.oneOf) && schema.oneOf.length > 0) {
+        return resolveSchemaMock(schema.oneOf[0], visited);
+      }
+      if (Array.isArray(schema.anyOf) && schema.anyOf.length > 0) {
+        return resolveSchemaMock(schema.anyOf[0], visited);
+      }
+
+      if (schema.type === "object" || schema.properties) {
+        const obj = {};
+        for (const [propName, propDef] of Object.entries(schema.properties || {})) {
+          obj[propName] = resolvePropertyMock(propName, propDef, visited);
+        }
+        return obj;
+      }
+
+      if (schema.type === "array") {
+        return schema.items ? [resolveSchemaMock(schema.items, visited)] : [];
+      }
+
+      return resolvePropertyMock("value", schema, visited);
+    }
+
+    function resolvePropertyMock(propName, propDef, visited) {
+      if (!propDef) return "";
+      if (propDef.example !== undefined) return propDef.example;
+      if (propDef.default !== undefined) return propDef.default;
+      if (Array.isArray(propDef.enum) && propDef.enum.length > 0) return propDef.enum[0];
+      if (propDef.$ref || propDef.allOf || propDef.oneOf || propDef.anyOf || propDef.properties) {
+        return resolveSchemaMock(propDef, visited);
+      }
+      if (propDef.type === "array") {
+        return propDef.items ? [resolveSchemaMock(propDef.items, visited)] : [];
+      }
+      if (propDef.type === "integer" || propDef.type === "number") {
+        return propDef.format === "double" || propDef.format === "float" || propDef.type === "number" ? 10.5 : 1;
+      }
+      if (propDef.type === "boolean") {
+        return true;
+      }
+      if (propDef.type === "object") {
+        return {};
+      }
+      const lower = propName.toLowerCase();
+      if (propDef.format === "email" || lower.includes("email")) return "user@example.com";
+      if (propDef.format === "uuid" || lower === "uuid") return "550e8400-e29b-41d4-a716-446655440000";
+      if (propDef.format === "date-time") return new Date().toISOString();
+      if (propDef.format === "date") return new Date().toISOString().slice(0, 10);
+      if (propDef.format === "uri" || propDef.format === "url" || lower.includes("url")) return "https://example.com";
+      if (lower.includes("phone")) return "+15550109999";
+      if (lower.includes("password")) return "Secret@123";
+      if (lower.includes("name")) return "Sample Name";
+      if (lower.includes("status")) return "active";
+      return `sample_${propName}`;
+    }
+
+    function formatRequestBodyJSON() {
+      const textarea = document.getElementById("requestBodyTextarea");
+      try {
+        const parsed = JSON.parse(textarea.value);
+        textarea.value = JSON.stringify(parsed, null, 2);
+      } catch (err) {
+        alert("Invalid JSON: " + err.message);
+      }
+    }
+
+    // Auth Tab Handlers
+    function onAuthTypeChange() {
+      const val = document.getElementById("authTypeSelect").value;
+      const group = document.getElementById("bearerTokenGroup");
+      group.style.display = (val === "bearer" || val === "inherit") ? "flex" : "none";
+    }
+
+    function onAuthTokenInput() {
+      const token = document.getElementById("authBearerTokenInput").value.trim();
+      updateAuthHeaderInTable(token);
+    }
+
+    function saveTokenToEnv() {
+      const token = document.getElementById("authBearerTokenInput").value.trim();
+      if (!token) return alert("Please paste a token first.");
+      envVariables.token = token;
+      localStorage.setItem("callora_env", JSON.stringify(envVariables));
+      updateAuthPill();
+      updateAuthHeaderInTable(token);
+      alert("Token saved to Environment ({{token}}).");
+    }
+
+    function clearToken() {
+      document.getElementById("authBearerTokenInput").value = "";
+      envVariables.token = "";
+      localStorage.setItem("callora_env", JSON.stringify(envVariables));
+      updateAuthPill();
+      updateAuthHeaderInTable("");
+    }
+
+    function updateAuthHeaderInTable(token) {
+      const rows = document.querySelectorAll("#headersTableBody tr.header-row");
+      rows.forEach(tr => {
+        const k = tr.querySelector(".header-key").value.trim();
+        if (k.toLowerCase() === "authorization") {
+          tr.querySelector(".header-val").value = token ? `Bearer ${token}` : "Bearer {{token}}";
+        }
+      });
+    }
+
+    // Execute Request via Fetch
+    async function executeRequest() {
+      const sendBtn = document.getElementById("sendBtn");
+      sendBtn.classList.add("loading");
+      sendBtn.innerHTML = '<span>Sending...</span>';
+
+      const method = document.getElementById("requestMethodSelect").value;
+      let rawPath = document.getElementById("requestPathInput").value;
+
+      // Replace environment variables in URL
+      rawPath = interpolateVariables(rawPath);
+      const url = envVariables.baseUrl.replace(/\/+$/, '') + '/' + rawPath.replace(/^\/+/, '');
+
+      // Build Headers
+      const headers = {};
+      const headerRows = document.querySelectorAll("#headersTableBody tr.header-row");
+      headerRows.forEach(tr => {
+        if (tr.querySelector(".kv-checkbox").checked) {
+          const k = tr.querySelector(".header-key").value.trim();
+          let v = tr.querySelector(".header-val").value.trim();
+          if (k) {
+            v = interpolateVariables(v);
+            headers[k] = v;
+          }
+        }
+      });
+
+      // Build Body
+      let body = undefined;
+      if (method !== "GET" && method !== "DELETE") {
+        const rawBody = document.getElementById("requestBodyTextarea").value.trim();
+        if (rawBody) {
+          body = interpolateVariables(rawBody);
+        }
+      }
+
+      const startTime = performance.now();
+      try {
+        const fetchOptions = {
+          method,
+          headers,
+          credentials: 'include' // Sends cookie authentication automatically!
+        };
+        if (body) fetchOptions.body = body;
+
+        const response = await fetch(url, fetchOptions);
+        const elapsed = Math.round(performance.now() - startTime);
+
+        // Process response
+        const status = response.status;
+        const statusText = response.statusText || getStandardStatusText(status);
+        const headersObj = {};
+        response.headers.forEach((v, k) => { headersObj[k] = v; });
+
+        const blob = await response.blob();
+        const size = formatBytes(blob.size);
+        const text = await blob.text();
+
+        let parsedJson = null;
+        try { parsedJson = JSON.parse(text); } catch (e) {}
+
+        renderResponse(status, statusText, elapsed, size, text, parsedJson, headersObj);
+
+        // Check if token in response
+        checkForTokenInResponse(parsedJson);
+
+        // Save to History
+        saveRequestHistory({
+          method,
+          url,
+          status,
+          statusText,
+          time: elapsed,
+          timestamp: new Date().toLocaleTimeString()
+        });
+
+      } catch (err) {
+        const elapsed = Math.round(performance.now() - startTime);
+        renderErrorResponse(err, elapsed);
+      } finally {
+        sendBtn.classList.remove("loading");
+        sendBtn.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          <span>Send</span>
+          <span class="kbd-shortcut" style="color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.15); border: none;">⌘↵</span>
+        `;
+      }
+    }
+
+    function interpolateVariables(str) {
+      if (!str) return str;
+      return str.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (match, key) => {
+        return envVariables[key] !== undefined ? envVariables[key] : match;
+      });
+    }
+
+    function renderResponse(status, statusText, elapsed, size, rawText, json, headers) {
+      document.getElementById("responseEmptyState").style.display = "none";
+      document.getElementById("resTabsBar").style.display = "flex";
+      document.getElementById("resStatusBadge").style.display = "flex";
+      document.getElementById("resTimeMetric").style.display = "flex";
+      document.getElementById("resSizeMetric").style.display = "flex";
+      document.getElementById("copyResBtn").style.display = "flex";
+
+      const badge = document.getElementById("resStatusBadge");
+      badge.textContent = `${status} ${statusText}`;
+      badge.className = "res-status-pill " + (status < 300 ? "status-2xx" : status < 500 ? "status-4xx" : "status-5xx");
+
+      document.getElementById("resTimeVal").textContent = `${elapsed}ms`;
+      document.getElementById("resSizeVal").textContent = size;
+
+      // Populate Pretty & Raw
+      const prettyEl = document.getElementById("responseContentPretty");
+      const rawEl = document.getElementById("responseContentRaw");
+
+      if (json !== null) {
+        prettyEl.innerHTML = syntaxHighlightJSON(json);
+        rawEl.textContent = JSON.stringify(json, null, 2);
+      } else {
+        prettyEl.textContent = rawText;
+        rawEl.textContent = rawText;
+      }
+
+      // Populate Headers Table
+      const headersBody = document.getElementById("resHeadersTableBody");
+      headersBody.innerHTML = "";
+      const headerKeys = Object.keys(headers);
+      document.getElementById("resHeadersCount").textContent = headerKeys.length;
+
+      headerKeys.sort().forEach(k => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td style="font-family: var(--font-mono); font-weight: 600;">${k}</td><td style="font-family: var(--font-mono); color: var(--text-muted);">${headers[k]}</td>`;
+        headersBody.appendChild(tr);
+      });
+
+      switchResTab("pretty");
+    }
+
+    function renderErrorResponse(err, elapsed) {
+      document.getElementById("responseEmptyState").style.display = "none";
+      document.getElementById("resTabsBar").style.display = "flex";
+      document.getElementById("resStatusBadge").style.display = "flex";
+      document.getElementById("resTimeMetric").style.display = "flex";
+      document.getElementById("resSizeMetric").style.display = "none";
+      document.getElementById("copyResBtn").style.display = "none";
+
+      const badge = document.getElementById("resStatusBadge");
+      badge.textContent = `Error: Network / CORS Failure`;
+      badge.className = "res-status-pill status-5xx";
+
+      document.getElementById("resTimeVal").textContent = `${elapsed}ms`;
+
+      const prettyEl = document.getElementById("responseContentPretty");
+      prettyEl.innerHTML = `
+        <div style="color: var(--rose); padding: 10px;">
+          <p><strong>Failed to fetch:</strong> ${err.message}</p>
+          <p style="color: var(--text-muted); font-size: 11px; margin-top: 6px;">
+            Common reasons: Server not running on ${envVariables.baseUrl}, or CORS blocked.
+          </p>
+        </div>
+      `;
+      switchResTab("pretty");
+    }
+
+    function clearResponse() {
+      document.getElementById("responseEmptyState").style.display = "flex";
+      document.getElementById("resTabsBar").style.display = "none";
+      document.getElementById("resStatusBadge").style.display = "none";
+      document.getElementById("resTimeMetric").style.display = "none";
+      document.getElementById("resSizeMetric").style.display = "none";
+      document.getElementById("copyResBtn").style.display = "none";
+      document.getElementById("responseContentPretty").style.display = "none";
+      document.getElementById("responseContentRaw").style.display = "none";
+      document.getElementById("responseContentHeaders").style.display = "none";
+      document.getElementById("quickTokenBanner").style.display = "none";
+    }
+
+    // Token Detection Feature
+    function checkForTokenInResponse(json) {
+      detectedTokenInLastResponse = null;
+      if (!json || typeof json !== "object") return;
+      const banner = document.getElementById("quickTokenBanner");
+
+      if (json.token && typeof json.token === "string") {
+        detectedTokenInLastResponse = json.token;
+      } else if (json.accessToken && typeof json.accessToken === "string") {
+        detectedTokenInLastResponse = json.accessToken;
+      } else if (json.access_token && typeof json.access_token === "string") {
+        detectedTokenInLastResponse = json.access_token;
+      } else if (json.jwt && typeof json.jwt === "string") {
+        detectedTokenInLastResponse = json.jwt;
+      } else if (json.data && typeof json.data === "object") {
+        detectedTokenInLastResponse = json.data.token || json.data.accessToken || json.data.access_token || null;
+      }
+
+      if (detectedTokenInLastResponse) {
+        banner.style.display = "flex";
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function useDetectedToken() {
+      if (!detectedTokenInLastResponse) return;
+      envVariables.token = detectedTokenInLastResponse;
+      localStorage.setItem("callora_env", JSON.stringify(envVariables));
+      updateAuthPill();
+      updateAuthHeaderInTable(detectedTokenInLastResponse);
+      document.getElementById("quickTokenBanner").style.display = "none";
+      alert("Token set as active environment Bearer token!");
+    }
+
+    // JSON Syntax Highlighter
+    function syntaxHighlightJSON(json) {
+      if (typeof json !== 'string') {
+        json = JSON.stringify(json, undefined, 2);
+      }
+      json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+        let cls = 'json-number';
+        if (/^"/.test(match)) {
+          if (/:$/.test(match)) {
+            cls = 'json-key';
+          } else {
+            cls = 'json-string';
+          }
+        } else if (/true|false/.test(match)) {
+          cls = 'json-boolean';
+        } else if (/null/.test(match)) {
+          cls = 'json-null';
+        }
+        return '<span class="' + cls + '">' + match + '</span>';
+      });
+    }
+
+    // Generate cURL Command
+    function copyCurl() {
+      const method = document.getElementById("requestMethodSelect").value;
+      const rawPath = interpolateVariables(document.getElementById("requestPathInput").value);
+      const url = envVariables.baseUrl.replace(/\/+$/, '') + '/' + rawPath.replace(/^\/+/, '');
+
+      let curl = `curl -X ${method} "${url}"`;
+
+      const headerRows = document.querySelectorAll("#headersTableBody tr.header-row");
+      headerRows.forEach(tr => {
+        if (tr.querySelector(".kv-checkbox").checked) {
+          const k = tr.querySelector(".header-key").value.trim();
+          let v = tr.querySelector(".header-val").value.trim();
+          if (k) {
+            v = interpolateVariables(v);
+            curl += ` \\\n  -H "${k}: ${v}"`;
+          }
+        }
+      });
+
+      if (method !== "GET" && method !== "DELETE") {
+        const rawBody = document.getElementById("requestBodyTextarea").value.trim();
+        if (rawBody) {
+          curl += ` \\\n  -d '${interpolateVariables(rawBody).replace(/'/g, `'\\''`)}'`;
+        }
+      }
+
+      navigator.clipboard.writeText(curl).then(() => {
+        alert("Copied ready-to-run cURL command to clipboard!");
+      });
+    }
+
+    function copyResponse() {
+      const raw = document.getElementById("responseContentRaw").textContent;
+      navigator.clipboard.writeText(raw).then(() => {
+        const btn = document.getElementById("copyResBtn");
+        const prev = btn.innerHTML;
+        btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: -1px;"><polyline points="20 6 9 17 4 12"></polyline></svg>Copied';
+        setTimeout(() => { btn.innerHTML = prev; }, 1500);
+      });
+    }
+
+    // History
+    function loadSavedHistory() {
+      try {
+        const saved = localStorage.getItem("callora_history");
+        if (saved) requestHistory = JSON.parse(saved);
+      } catch (e) {}
+      renderHistoryList();
+    }
+
+    function saveRequestHistory(item) {
+      requestHistory.unshift(item);
+      if (requestHistory.length > 50) requestHistory = requestHistory.slice(0, 50);
+      localStorage.setItem("callora_history", JSON.stringify(requestHistory));
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      document.getElementById("historyCount").textContent = requestHistory.length;
+      const listEl = document.getElementById("historyList");
+      listEl.innerHTML = "";
+
+      if (!requestHistory.length) {
+        listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">No request history yet</div>';
+        return;
+      }
+
+      requestHistory.forEach(h => {
+        const itemEl = document.createElement("div");
+        itemEl.className = "endpoint-item";
+        itemEl.innerHTML = `
+          <span class="method-badge method-${h.method.toLowerCase()}">${h.method}</span>
+          <span class="endpoint-path" title="${h.url}">${h.url.replace(/^https?:\/\/[^\/]+/, '')}</span>
+          <span class="res-status-pill ${h.status < 300 ? 'status-2xx' : 'status-4xx'}" style="font-size: 9px; padding: 1px 4px;">${h.status}</span>
+        `;
+        itemEl.onclick = () => {
+          document.getElementById("requestMethodSelect").value = h.method;
+          updateMethodSelectStyle(h.method);
+          document.getElementById("requestPathInput").value = h.url.replace(/^https?:\/\/[^\/]+/, '');
+          switchSidebarTab("endpoints");
+        };
+        listEl.appendChild(itemEl);
+      });
+    }
+
+    // Tab Navigation Helpers
+    function switchSidebarTab(tab) {
+      document.getElementById("tabEndpointsBtn").classList.toggle("active", tab === "endpoints");
+      document.getElementById("tabHistoryBtn").classList.toggle("active", tab === "history");
+      document.getElementById("sidebarSearchSection").style.display = tab === "endpoints" ? "block" : "none";
+      document.getElementById("endpointsList").style.display = tab === "endpoints" ? "block" : "none";
+      document.getElementById("historyList").style.display = tab === "history" ? "block" : "none";
+    }
+
+    function switchReqTab(tab) {
+      ['params', 'headers', 'body', 'auth'].forEach(t => {
+        document.getElementById(`reqTab${capitalize(t)}Btn`).classList.toggle("active", t === tab);
+        document.getElementById(`reqArea${capitalize(t)}`).style.display = t === tab ? "block" : "none";
+      });
+    }
+
+    function switchResTab(tab) {
+      ['pretty', 'raw', 'headers'].forEach(t => {
+        document.getElementById(`resTab${capitalize(t)}Btn`).classList.toggle("active", t === tab);
+        document.getElementById(`responseContent${capitalize(t)}`).style.display = t === tab ? "block" : "none";
+      });
+    }
+
+    function switchToAuthTab() {
+      switchReqTab('auth');
+    }
+
+    function setMethodFilter(method) {
+      currentMethodFilter = method;
+      document.querySelectorAll(".method-filter-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-method") === method);
+      });
+      filterEndpoints();
+    }
+
+    function filterEndpoints() {
+      const q = document.getElementById("endpointSearchInput").value.toLowerCase().trim();
+      document.querySelectorAll(".endpoint-item").forEach(item => {
+        const itemMethod = item.getAttribute("data-method");
+        const matchesMethod = (currentMethodFilter === "ALL" || itemMethod === currentMethodFilter);
+        const matchesQuery = !q || item.getAttribute("data-search").includes(q);
+        item.style.display = (matchesMethod && matchesQuery) ? "flex" : "none";
+      });
+
+      // Hide empty groups
+      document.querySelectorAll(".tag-group").forEach(group => {
+        const visibleItems = group.querySelectorAll('.endpoint-item:not([style*="display: none"])');
+        group.style.display = visibleItems.length ? "block" : "none";
+      });
+    }
+
+    // Modal
+    function openEnvModal() {
+      const tbody = document.getElementById("envTableBody");
+      tbody.innerHTML = "";
+      for (const [k, v] of Object.entries(envVariables)) {
+        addEnvRow(k, v);
+      }
+      document.getElementById("envModal").classList.add("open");
+    }
+
+    function closeEnvModal(e) {
+      if (e && e.target !== e.currentTarget && e.target.tagName !== "BUTTON") return;
+      document.getElementById("envModal").classList.remove("open");
+    }
+
+    function addEnvRow(key = "", val = "") {
+      const tbody = document.getElementById("envTableBody");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="text" class="kv-input env-key" value="${key}" placeholder="variableName"></td>
+        <td><input type="text" class="kv-input env-val" value="${val}" placeholder="value"></td>
+        <td><button class="nav-pill" style="padding: 2px 6px; color: var(--rose);" onclick="this.closest('tr').remove()">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    // Keyboard Shortcuts
+    function initKeyboardShortcuts() {
+      document.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+          e.preventDefault();
+          executeRequest();
+        }
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          document.getElementById("endpointSearchInput").focus();
+        }
+      });
+    }
+
+    function capitalize(s) {
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function getStandardStatusText(code) {
+      const texts = {
+        200: "OK", 201: "Created", 204: "No Content",
+        400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 409: "Conflict",
+        500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable"
+      };
+      return texts[code] || "Response";
+    }
+
+    function resetToHome() {
+      window.location.hash = "";
+      loadSpec();
+    }
+  </script>
+</body>
+</html>

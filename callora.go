@@ -1,0 +1,264 @@
+package callora
+
+import (
+	"bytes"
+	_ "embed"
+	"html/template"
+	"net/http"
+	"os"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+)
+
+//go:embed index.html
+var indexHTML []byte
+
+var parsedTemplate = template.Must(template.New("callora").Delims("[[", "]]").Parse(string(indexHTML)))
+
+// Config defines the configuration parameters for the Callora API Studio UI.
+type Config struct {
+	// Title of the web application shown in the browser tab.
+	Title string `json:"title"`
+	// SpecURL is the URL where Callora/OpenAPI JSON can be fetched (default: "/callora/callora.json").
+	SpecURL string `json:"specUrl"`
+	// BasePath is the route mount path (default: "/callora").
+	BasePath string `json:"basePath"`
+	// SpecData allows embedding raw Callora/OpenAPI JSON spec directly.
+	SpecData []byte `json:"-"`
+	// DocFunc allows passing a generator function for the spec (e.g. docs.SwaggerInfo.ReadDoc).
+	DocFunc func() string `json:"-"`
+	// Theme can be "dark" or "light" (default: "dark").
+	Theme string `json:"theme"`
+}
+
+// Option configures Callora.
+type Option func(*Config)
+
+// WithTitle sets the custom page title.
+func WithTitle(title string) Option {
+	return func(c *Config) {
+		c.Title = title
+	}
+}
+
+// WithSpecURL sets the custom Callora/OpenAPI specification URL.
+func WithSpecURL(specURL string) Option {
+	return func(c *Config) {
+		c.SpecURL = specURL
+	}
+}
+
+// WithSpecData embeds raw OpenAPI/Callora spec JSON directly.
+func WithSpecData(data []byte) Option {
+	return func(c *Config) {
+		c.SpecData = data
+	}
+}
+
+// WithDoc sets a function that generates the OpenAPI/Callora spec (e.g. docs.SwaggerInfo.ReadDoc).
+func WithDoc(docFunc func() string) Option {
+	return func(c *Config) {
+		c.DocFunc = docFunc
+	}
+}
+
+// WithTheme sets the initial theme ("dark" or "light").
+func WithTheme(theme string) Option {
+	return func(c *Config) {
+		c.Theme = theme
+	}
+}
+
+func defaultConfig() Config {
+	return Config{
+		Title:    "Callora | API Studio",
+		SpecURL:  "/callora/callora.json",
+		BasePath: "/callora",
+		Theme:    "dark",
+	}
+}
+
+func normalizeConfig(cfg Config) Config {
+	def := defaultConfig()
+	if cfg.Title == "" {
+		cfg.Title = def.Title
+	}
+	if cfg.BasePath == "" {
+		cfg.BasePath = def.BasePath
+	}
+	if cfg.Theme == "" {
+		cfg.Theme = def.Theme
+	}
+	if cfg.DocFunc != nil && len(cfg.SpecData) == 0 {
+		cfg.SpecData = []byte(cfg.DocFunc())
+	}
+	if cfg.SpecURL == "" {
+		base := strings.TrimRight(cfg.BasePath, "/")
+		if base == "" {
+			cfg.SpecURL = "/callora.json"
+		} else {
+			cfg.SpecURL = base + "/callora.json"
+		}
+	}
+	return cfg
+}
+
+// IndexHTML returns the raw embedded Callora index.html template bytes.
+func IndexHTML() []byte {
+	out := make([]byte, len(indexHTML))
+	copy(out, indexHTML)
+	return out
+}
+
+// RenderHTML renders the common Callora index.html with the provided configuration.
+// Non-Go frameworks can write this output directly to their static assets directory.
+func RenderHTML(cfg Config) ([]byte, error) {
+	cfg = normalizeConfig(cfg)
+	var buf bytes.Buffer
+	if err := parsedTemplate.Execute(&buf, cfg); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func isSpecRequest(reqPath string) bool {
+	return strings.HasSuffix(reqPath, "/callora.json") ||
+		strings.HasSuffix(reqPath, "/spec.json") ||
+		strings.HasSuffix(reqPath, "/doc.json") ||
+		strings.HasSuffix(reqPath, "/openapi.json")
+}
+
+func resolveSpecData(cfg Config) []byte {
+	if len(cfg.SpecData) > 0 {
+		return cfg.SpecData
+	}
+	if cfg.DocFunc != nil {
+		if data := []byte(cfg.DocFunc()); len(data) > 0 {
+			return data
+		}
+	}
+	candidates := []string{
+		"docs/callora.json",
+		"callora.json",
+		"docs/swagger.json",
+		"openapi.json",
+		"src/main/resources/static/callora/callora.json",
+	}
+	for _, path := range candidates {
+		if content, err := os.ReadFile(path); err == nil {
+			return content
+		}
+	}
+	return nil
+}
+
+// Handler returns a Gin HandlerFunc for serving the Callora UI and spec JSON.
+func Handler(opts ...Option) gin.HandlerFunc {
+	cfg := defaultConfig()
+	for _, opt := range opts {
+		opt(&cfg)
+	}
+	cfg = normalizeConfig(cfg)
+
+	return func(c *gin.Context) {
+		reqPath := c.Request.URL.Path
+
+		if isSpecRequest(reqPath) {
+			if specData := resolveSpecData(cfg); len(specData) > 0 {
+				c.Data(http.StatusOK, "application/json; charset=utf-8", specData)
+				return
+			}
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "callora specification not found. Run 'callora init' or configure SpecData/DocFunc.",
+			})
+			return
+		}
+
+		// Redirect base path without trailing slash so relative links work cleanly.
+		if !strings.HasSuffix(reqPath, "/") && !strings.HasSuffix(reqPath, ".html") && !strings.HasSuffix(reqPath, ".json") {
+			c.Redirect(http.StatusMovedPermanently, reqPath+"/")
+			return
+		}
+
+		rendered, err := RenderHTML(cfg)
+		if err != nil {
+			c.String(http.StatusInternalServerError, "Failed to render Callora UI: %v", err)
+			return
+		}
+
+		c.Data(http.StatusOK, "text/html; charset=utf-8", rendered)
+	}
+}
+
+// WrapHandler creates a quick Gin handler with an optional custom specURL.
+func WrapHandler(specURL ...string) gin.HandlerFunc {
+	var opts []Option
+	if len(specURL) > 0 && specURL[0] != "" {
+		opts = append(opts, WithSpecURL(specURL[0]))
+	}
+	return Handler(opts...)
+}
+
+// Register mounts Callora UI and spec routes on a Gin Engine at relativePath (e.g. "/callora").
+func Register(r *gin.Engine, relativePath string, configs ...Config) {
+	cfg := defaultConfig()
+	if len(configs) > 0 {
+		cfg = configs[0]
+	}
+	if relativePath != "" {
+		cfg.BasePath = relativePath
+	}
+	cfg = normalizeConfig(cfg)
+
+	baseClean := strings.TrimRight(cfg.BasePath, "/")
+	if baseClean == "" {
+		baseClean = "/callora"
+	}
+	routePattern := baseClean + "/*any"
+	opts := []Option{
+		WithTitle(cfg.Title),
+		WithSpecURL(cfg.SpecURL),
+		WithTheme(cfg.Theme),
+	}
+	if len(cfg.SpecData) > 0 {
+		opts = append(opts, WithSpecData(cfg.SpecData))
+	}
+	if cfg.DocFunc != nil {
+		opts = append(opts, WithDoc(cfg.DocFunc))
+	}
+
+	handler := Handler(opts...)
+	r.GET(baseClean, handler)
+	r.GET(routePattern, handler)
+}
+
+// HTTPHandler returns a standard net/http Handler for non-Gin Go servers and the standalone CLI.
+func HTTPHandler(cfg Config) http.Handler {
+	cfg = normalizeConfig(cfg)
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reqPath := r.URL.Path
+
+		if isSpecRequest(reqPath) {
+			if specData := resolveSpecData(cfg); len(specData) > 0 {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.WriteHeader(http.StatusOK)
+				_, _ = w.Write(specData)
+				return
+			}
+			http.Error(w, "callora specification not found", http.StatusNotFound)
+			return
+		}
+
+		rendered, err := RenderHTML(cfg)
+		if err != nil {
+			http.Error(w, "Failed to render Callora UI: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(rendered)
+	})
+}

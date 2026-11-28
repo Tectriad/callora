@@ -1,0 +1,4 @@
+/callora
+*.exe
+*.test
+.DS_Store
