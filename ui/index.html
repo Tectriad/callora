@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>[[.Title]]</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="callora-navbar">
+    <div class="brand-section" onclick="resetToHome()">
+      <div class="brand-logo" aria-hidden="true">
+        <i data-lucide="radio" class="icon-16"></i>
+      </div>
+      <div class="brand-title">
+        Callora
+        <span class="brand-badge" id="specMetaBadge">API Studio</span>
+      </div>
+    </div>
+
+    <!-- Center controls -->
+    <div class="nav-controls">
+      <!-- Environment Switcher -->
+      <button type="button" class="nav-pill" id="envBtn" onclick="openEnvModal()">
+        <span class="indicator-dot"></span>
+        <span id="activeEnvLabel">Local (8080)</span>
+        <i data-lucide="chevron-down" class="icon-12"></i>
+      </button>
+
+      <!-- Auth Quick Indicator -->
+      <button type="button" class="nav-pill" id="quickAuthPill" onclick="switchToAuthTab()">
+        <span id="quickAuthStatus" class="inline-flex-center">
+          <i id="quickAuthIcon" data-lucide="shield" class="icon-13"></i>
+          <span id="quickAuthLabel">Auth: None</span>
+        </span>
+      </button>
+
+      <!-- Spec Reload -->
+      <button type="button" class="nav-pill" onclick="loadSpec()" title="Reload OpenAPI Spec">
+        <i data-lucide="refresh-cw" class="icon-12"></i>
+        <span>Reload Spec</span>
+      </button>
+
+      <!-- Theme Switcher -->
+      <button type="button" class="nav-pill" id="themeBtn" onclick="toggleTheme()" title="Switch to Light theme">
+        <span id="themeIcon" class="inline-flex-center">
+          <i data-lucide="sun" class="icon-14"></i>
+        </span>
+        <span id="themeLabel" style="font-size: 12px; font-weight: 500;">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="callora-main">
+    <!-- Left Sidebar -->
+    <aside class="callora-sidebar">
+      <div class="sidebar-tabs">
+        <button type="button" class="sidebar-tab-btn active" id="tabEndpointsBtn" onclick="switchSidebarTab('endpoints')">Endpoints</button>
+        <button type="button" class="sidebar-tab-btn" id="tabHistoryBtn" onclick="switchSidebarTab('history')">History (<span id="historyCount">0</span>)</button>
+        <button type="button" class="sidebar-tab-btn" id="tabEnvBtn" onclick="openEnvModal()">Variables</button>
+      </div>
+
+      <div class="sidebar-search-box" id="sidebarSearchSection">
+        <div class="search-wrapper">
+          <i data-lucide="search" class="icon-14 search-icon"></i>
+          <input type="text" class="search-input" id="endpointSearchInput" placeholder="Filter endpoints... (Ctrl+K)" oninput="filterEndpoints()">
+        </div>
+        <div class="method-filters">
+          <button type="button" class="method-filter-btn active" data-method="ALL" onclick="setMethodFilter('ALL')">ALL</button>
+          <button type="button" class="method-filter-btn" data-method="GET" onclick="setMethodFilter('GET')">GET</button>
+          <button type="button" class="method-filter-btn" data-method="POST" onclick="setMethodFilter('POST')">POST</button>
+          <button type="button" class="method-filter-btn" data-method="PUT" onclick="setMethodFilter('PUT')">PUT</button>
+          <button type="button" class="method-filter-btn" data-method="PATCH" onclick="setMethodFilter('PATCH')">PATCH</button>
+          <button type="button" class="method-filter-btn" data-method="DELETE" onclick="setMethodFilter('DELETE')">DEL</button>
+        </div>
+      </div>
+
+      <!-- Endpoints List -->
+      <div class="sidebar-list" id="endpointsList">
+        <div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">
+          Loading OpenAPI specification...
+        </div>
+      </div>
+
+      <!-- History List -->
+      <div class="sidebar-list" id="historyList" style="display: none;">
+        <!-- Filled dynamically -->
+      </div>
+    </aside>
+
+    <!-- Center Workspace -->
+    <section class="callora-workspace">
+      <!-- Request Bar -->
+      <div class="request-bar-container">
+        <div class="request-meta-header">
+          <div class="endpoint-summary-title">
+            <span id="activeEndpointTag" class="endpoint-tag-pill">API</span>
+            <span id="activeEndpointSummary">Select an endpoint</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn-action-icon" onclick="copyCurl()" title="Copy as cURL">
+              <i data-lucide="copy" class="icon-14"></i>
+              <span>cURL</span>
+            </button>
+            <button type="button" class="btn-action-icon" onclick="resetActiveRequest()" title="Reset request to defaults" aria-label="Reset request to defaults">
+              <i data-lucide="rotate-ccw" class="icon-14"></i>
+            </button>
+          </div>
+        </div>
+        <p class="endpoint-desc" id="activeEndpointDesc">Choose any endpoint from the left sidebar to start testing.</p>
+
+        <!-- URL Input Row -->
+        <div class="url-bar-row">
+          <div class="method-select-wrapper" id="methodSelectWrapper" data-method="GET">
+            <select id="requestMethodSelect" class="method-select" aria-label="HTTP Method" onchange="onMethodChanged()">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="DELETE">DELETE</option>
+              <option value="PATCH">PATCH</option>
+            </select>
+            <div class="method-select-arrow" aria-hidden="true">
+              <i data-lucide="chevron-down" class="icon-12"></i>
+            </div>
+          </div>
+          <div class="url-input-wrapper">
+            <span class="url-base-prefix" id="urlBasePrefix">http://localhost:8080</span>
+            <input type="text" class="url-input" id="requestPathInput" placeholder="/api/v1/..." aria-label="Request path" oninput="onPathInputManual()">
+          </div>
+          <button type="button" class="btn-send" id="sendBtn" onclick="executeRequest()">
+            <i data-lucide="play" class="icon-14"></i>
+            <span>Send</span>
+            <span class="kbd-shortcut" style="color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.15); border: none;">⌘↵</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Split View: Request Configuration vs Response Inspector -->
+      <div class="workspace-split">
+        <!-- Request Builder Panel -->
+        <div class="req-pane">
+          <div class="section-tabs-bar">
+            <div class="section-tabs">
+              <button type="button" class="section-tab-btn active" id="reqTabParamsBtn" onclick="switchReqTab('params')">
+                Params <span class="tab-badge" id="paramsCountBadge">0</span>
+              </button>
+              <button type="button" class="section-tab-btn" id="reqTabHeadersBtn" onclick="switchReqTab('headers')">
+                Headers <span class="tab-badge" id="headersCountBadge">0</span>
+              </button>
+              <button type="button" class="section-tab-btn" id="reqTabBodyBtn" onclick="switchReqTab('body')">
+                Body
+              </button>
+              <button type="button" class="section-tab-btn" id="reqTabAuthBtn" onclick="switchReqTab('auth')">
+                Auth
+              </button>
+            </div>
+            <div style="font-size: 11px; color: var(--text-faint);">
+              Credentials: <strong>include</strong>
+            </div>
+          </div>
+
+          <!-- Tab 1: Params -->
+          <div class="tab-content-area" id="reqAreaParams">
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Path &amp; Query Parameters</span>
+              <button type="button" class="nav-pill" onclick="addCustomParam()">+ Add Param</button>
+            </div>
+            <table class="key-value-table" id="paramsTable">
+              <thead>
+                <tr>
+                  <th style="width: 32px;"></th>
+                  <th style="width: 35%;">Key</th>
+                  <th>Value</th>
+                  <th style="width: 80px;">Type</th>
+                </tr>
+              </thead>
+              <tbody id="paramsTableBody">
+                <tr><td colspan="4" style="color: var(--text-faint); text-align: center; padding: 20px;">No parameters for this endpoint</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tab 2: Headers -->
+          <div class="tab-content-area" id="reqAreaHeaders" style="display: none;">
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Request Headers</span>
+              <button type="button" class="nav-pill" onclick="addCustomHeader()">+ Add Header</button>
+            </div>
+            <table class="key-value-table" id="headersTable">
+              <thead>
+                <tr>
+                  <th style="width: 32px;"></th>
+                  <th style="width: 40%;">Header</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody id="headersTableBody">
+                <!-- Dynamically filled -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tab 3: Body -->
+          <div class="tab-content-area" id="reqAreaBody" style="display: none;">
+            <div class="editor-toolbar">
+              <div style="display: flex; gap: 6px;">
+                <span class="nav-pill active" style="font-size: 11px;">JSON</span>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="nav-pill" onclick="generateMockBody()" title="Generate sample payload from OpenAPI schema">
+                  <i data-lucide="sparkles" class="icon-13"></i>
+                  <span>Generate Mock Data</span>
+                </button>
+                <button type="button" class="nav-pill" onclick="formatRequestBodyJSON()" title="Beautify JSON">
+                  Beautify
+                </button>
+              </div>
+            </div>
+            <textarea class="editor-body-textarea" id="requestBodyTextarea" placeholder='{\n  "key": "value"\n}'></textarea>
+            <div id="bodySchemaHelp" style="margin-top: 10px; font-size: 11px; color: var(--text-faint);"></div>
+          </div>
+
+          <!-- Tab 4: Auth -->
+          <div class="tab-content-area" id="reqAreaAuth" style="display: none;">
+            <div class="auth-card">
+              <h4>
+                <i data-lucide="lock" class="icon-16"></i>
+                Authentication Settings
+              </h4>
+              <p style="font-size: 12px; color: var(--text-muted);">Configure how authentication is sent for requests.</p>
+
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label for="authTypeSelect" style="font-size: 11px; font-weight: 600; color: var(--text-faint); text-transform: uppercase;">Auth Type</label>
+                <select id="authTypeSelect" class="kv-input" onchange="onAuthTypeChange()">
+                  <option value="inherit">Bearer Token (Environment {{token}})</option>
+                  <option value="bearer">Bearer Token (Manual Token)</option>
+                  <option value="cookie">Cookie (Cross-Site HttpOnly Cookie)</option>
+                  <option value="none">No Auth</option>
+                </select>
+              </div>
+
+              <div id="bearerTokenGroup" style="display: flex; flex-direction: column; gap: 6px;">
+                <label for="authBearerTokenInput" style="font-size: 11px; font-weight: 600; color: var(--text-faint); text-transform: uppercase;">JWT Token</label>
+                <input type="text" class="kv-input" id="authBearerTokenInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." oninput="onAuthTokenInput()">
+                <div style="display: flex; gap: 8px; margin-top: 4px;">
+                  <button type="button" class="nav-pill" onclick="saveTokenToEnv()">Save to Environment ({{token}})</button>
+                  <button type="button" class="nav-pill" onclick="clearToken()">Clear Token</button>
+                </div>
+              </div>
+
+              <div class="auth-tip" style="display: flex; gap: 8px; align-items: flex-start;">
+                <i data-lucide="info" class="icon-15" style="margin-top: 2px;"></i>
+                <div>
+                  <strong>Cookie &amp; Token Auth:</strong> Callora uses <code>credentials: 'include'</code> so same-origin <code>HttpOnly</code> session cookies are transmitted automatically, or save a Bearer JWT token here to populate <code>{{token}}</code> across secured endpoints.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Response Inspector Panel -->
+        <div class="res-pane">
+          <div class="response-status-bar">
+            <div class="res-pills-row" id="responsePillsRow">
+              <span class="res-status-pill status-2xx" id="resStatusBadge" style="display: none;">200 OK</span>
+              <span class="res-metric" id="resTimeMetric" style="display: none;">Time: <strong id="resTimeVal">0ms</strong></span>
+              <span class="res-metric" id="resSizeMetric" style="display: none;">Size: <strong id="resSizeVal">0 B</strong></span>
+            </div>
+            <div style="display: flex; gap: 6px;" id="responseActionsRow">
+              <button type="button" class="nav-pill" id="copyResBtn" onclick="copyResponse()" style="display: none;">
+                <i data-lucide="copy" class="icon-12"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-tabs-bar" id="resTabsBar" style="display: none;">
+            <div class="section-tabs">
+              <button type="button" class="section-tab-btn active" id="resTabPrettyBtn" onclick="switchResTab('pretty')">Pretty</button>
+              <button type="button" class="section-tab-btn" id="resTabRawBtn" onclick="switchResTab('raw')">Raw</button>
+              <button type="button" class="section-tab-btn" id="resTabHeadersBtn" onclick="switchResTab('headers')">Headers (<span id="resHeadersCount">0</span>)</button>
+            </div>
+          </div>
+
+          <div class="response-body-viewer" id="responseViewer">
+            <div class="response-empty-state" id="responseEmptyState">
+              <i data-lucide="alert-circle" class="icon-48"></i>
+              <div>
+                <p style="font-weight: 600; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">No Response Yet</p>
+                <p style="font-size: 12px;">Click <strong>Send</strong> or press <span class="kbd-shortcut">⌘ + Enter</span> to execute the request.</p>
+              </div>
+            </div>
+            <div id="quickTokenBanner" class="quick-token-banner" style="display: none;">
+              <span class="quick-token-text inline-flex-center">
+                <i data-lucide="key-round" class="icon-14"></i>
+                <span>Authentication Token detected in response!</span>
+              </span>
+              <button type="button" class="btn-send" style="padding: 4px 10px; font-size: 11px;" onclick="useDetectedToken()">
+                <i data-lucide="check" class="icon-12"></i>
+                <span>Use as Auth Token</span>
+              </button>
+            </div>
+            <pre id="responseContentPretty" style="display: none;"></pre>
+            <pre id="responseContentRaw" style="display: none;"></pre>
+            <div id="responseContentHeaders" style="display: none;">
+              <table class="key-value-table" id="resHeadersTable">
+                <thead><tr><th>Header</th><th>Value</th></tr></thead>
+                <tbody id="resHeadersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Environment Variables Dialog -->
+  <dialog class="modal-card" id="envModal" closedby="any" aria-labelledby="envModalTitle">
+    <div class="modal-header">
+      <h1 id="envModalTitle" style="font-size: 15px; font-weight: 700;">Environment Variables</h1>
+      <button type="button" class="nav-pill" onclick="closeEnvModal()" aria-label="Close modal">
+        <i data-lucide="x" class="icon-13"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+        Use <code>{{variableName}}</code> anywhere in the URL bar, headers, or body.
+      </p>
+      <table class="key-value-table" style="margin-bottom: 12px;">
+        <thead>
+          <tr>
+            <th style="width: 35%;">Variable</th>
+            <th>Value</th>
+            <th style="width: 32px;"></th>
+          </tr>
+        </thead>
+        <tbody id="envTableBody">
+          <!-- Rendered dynamically -->
+        </tbody>
+      </table>
+      <button type="button" class="nav-pill" onclick="addEnvRow()">+ Add Variable</button>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-action-icon" onclick="closeEnvModal()">Cancel</button>
+      <button type="button" class="btn-send" onclick="saveEnvironment()">Save Variables</button>
+    </div>
+  </dialog>
+
+  <script>
+    window.CALLORA_CONFIG = {
+      title: "[[.Title]]",
+      specUrl: "[[.SpecURL]]",
+      basePath: "[[.BasePath]]",
+      theme: "[[.Theme]]"
+    };
+  </script>
+  <script src="./vendor/lucide.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

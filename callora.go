@@ -2,19 +2,21 @@ package callora
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"html/template"
+	"io/fs"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
-//go:embed index.html
-var indexHTML []byte
+//go:embed ui
+var uiFS embed.FS
 
-var parsedTemplate = template.Must(template.New("callora").Delims("[[", "]]").Parse(string(indexHTML)))
+var parsedTemplate = template.Must(template.New("index.html").Delims("[[", "]]").ParseFS(uiFS, "ui/index.html"))
 
 // Config defines the configuration parameters for the Callora API Studio UI.
 type Config struct {
@@ -26,7 +28,7 @@ type Config struct {
 	BasePath string `json:"basePath"`
 	// SpecData allows embedding raw Callora/OpenAPI JSON spec directly.
 	SpecData []byte `json:"-"`
-	// DocFunc allows passing a generator function for the spec (e.g. docs.SwaggerInfo.ReadDoc).
+	// DocFunc allows passing a generator function for the spec (e.g. docs.ReadDoc).
 	DocFunc func() string `json:"-"`
 	// Theme can be "dark" or "light" (default: "dark").
 	Theme string `json:"theme"`
@@ -56,7 +58,7 @@ func WithSpecData(data []byte) Option {
 	}
 }
 
-// WithDoc sets a function that generates the OpenAPI/Callora spec (e.g. docs.SwaggerInfo.ReadDoc).
+// WithDoc sets a function that generates the OpenAPI/Callora spec (e.g. docs.ReadDoc).
 func WithDoc(docFunc func() string) Option {
 	return func(c *Config) {
 		c.DocFunc = docFunc
@@ -104,22 +106,48 @@ func normalizeConfig(cfg Config) Config {
 	return cfg
 }
 
-// IndexHTML returns the raw embedded Callora index.html template bytes.
+// IndexHTML returns the raw embedded Callora ui/index.html template bytes.
 func IndexHTML() []byte {
-	out := make([]byte, len(indexHTML))
-	copy(out, indexHTML)
-	return out
+	data, err := fs.ReadFile(uiFS, "ui/index.html")
+	if err != nil {
+		return nil
+	}
+	return data
 }
 
-// RenderHTML renders the common Callora index.html with the provided configuration.
-// Non-Go frameworks can write this output directly to their static assets directory.
+// RenderHTML renders ui/index.html with the provided configuration.
 func RenderHTML(cfg Config) ([]byte, error) {
 	cfg = normalizeConfig(cfg)
 	var buf bytes.Buffer
-	if err := parsedTemplate.Execute(&buf, cfg); err != nil {
+	if err := parsedTemplate.ExecuteTemplate(&buf, "index.html", cfg); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// WriteStaticUI writes the split UI assets (index.html, styles.css, app.js, vendor/lucide.min.js)
+// into targetDir so non-Go frameworks can serve Callora statically.
+func WriteStaticUI(targetDir string, cfg Config) error {
+	rendered, err := RenderHTML(cfg)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Join(targetDir, "vendor"), 0755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(targetDir, "index.html"), rendered, 0644); err != nil {
+		return err
+	}
+	for _, rel := range []string{"styles.css", "app.js", "vendor/lucide.min.js"} {
+		data, err := fs.ReadFile(uiFS, "ui/"+rel)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(targetDir, filepath.FromSlash(rel)), data, 0644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func isSpecRequest(reqPath string) bool {
@@ -127,6 +155,22 @@ func isSpecRequest(reqPath string) bool {
 		strings.HasSuffix(reqPath, "/spec.json") ||
 		strings.HasSuffix(reqPath, "/doc.json") ||
 		strings.HasSuffix(reqPath, "/openapi.json")
+}
+
+func tryServeStaticAsset(reqPath string) (string, []byte, bool) {
+	switch {
+	case strings.HasSuffix(reqPath, "/styles.css"):
+		data, err := fs.ReadFile(uiFS, "ui/styles.css")
+		return "text/css; charset=utf-8", data, err == nil
+	case strings.HasSuffix(reqPath, "/vendor/lucide.min.js"):
+		data, err := fs.ReadFile(uiFS, "ui/vendor/lucide.min.js")
+		return "application/javascript; charset=utf-8", data, err == nil
+	case strings.HasSuffix(reqPath, "/app.js"):
+		data, err := fs.ReadFile(uiFS, "ui/app.js")
+		return "application/javascript; charset=utf-8", data, err == nil
+	default:
+		return "", nil, false
+	}
 }
 
 func resolveSpecData(cfg Config) []byte {
@@ -153,7 +197,7 @@ func resolveSpecData(cfg Config) []byte {
 	return nil
 }
 
-// Handler returns a Gin HandlerFunc for serving the Callora UI and spec JSON.
+// Handler returns a Gin HandlerFunc for serving the Callora UI, static assets, and spec JSON.
 func Handler(opts ...Option) gin.HandlerFunc {
 	cfg := defaultConfig()
 	for _, opt := range opts {
@@ -175,8 +219,14 @@ func Handler(opts ...Option) gin.HandlerFunc {
 			return
 		}
 
-		// Redirect base path without trailing slash so relative links work cleanly.
-		if !strings.HasSuffix(reqPath, "/") && !strings.HasSuffix(reqPath, ".html") && !strings.HasSuffix(reqPath, ".json") {
+		if contentType, assetData, ok := tryServeStaticAsset(reqPath); ok {
+			c.Data(http.StatusOK, contentType, assetData)
+			return
+		}
+
+		// Redirect base path without trailing slash so relative asset links work cleanly.
+		if !strings.HasSuffix(reqPath, "/") && !strings.HasSuffix(reqPath, ".html") &&
+			!strings.HasSuffix(reqPath, ".json") && !strings.HasSuffix(reqPath, ".css") && !strings.HasSuffix(reqPath, ".js") {
 			c.Redirect(http.StatusMovedPermanently, reqPath+"/")
 			return
 		}
@@ -200,7 +250,7 @@ func WrapHandler(specURL ...string) gin.HandlerFunc {
 	return Handler(opts...)
 }
 
-// Register mounts Callora UI and spec routes on a Gin Engine at relativePath (e.g. "/callora").
+// Register mounts Callora UI, static assets, and spec routes on a Gin Engine at relativePath (e.g. "/callora").
 func Register(r *gin.Engine, relativePath string, configs ...Config) {
 	cfg := defaultConfig()
 	if len(configs) > 0 {
@@ -248,6 +298,13 @@ func HTTPHandler(cfg Config) http.Handler {
 				return
 			}
 			http.Error(w, "callora specification not found", http.StatusNotFound)
+			return
+		}
+
+		if contentType, assetData, ok := tryServeStaticAsset(reqPath); ok {
+			w.Header().Set("Content-Type", contentType)
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(assetData)
 			return
 		}
 

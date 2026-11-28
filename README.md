@@ -6,7 +6,7 @@
 
 ## Features
 
-- **Single Common `index.html` Studio**: Works seamlessly for both Swagger 2.0 and OpenAPI 3.0.x specs, either embedded in Go servers or served statically in Spring Boot, Express, NestJS, FastAPI, or Flask.
+- **Split Common UI (`ui/`) with Offline Lucide Icons**: Cleanly separated [ui/index.html](ui/index.html), [ui/styles.css](ui/styles.css), [ui/app.js](ui/app.js), and bundled [ui/vendor/lucide.min.js](ui/vendor/lucide.min.js). Works seamlessly for both Swagger 2.0 and OpenAPI 3.0.x specs, either embedded in Go servers or served statically in Spring Boot, Express, NestJS, FastAPI, or Flask.
 - **Multi-Framework CLI (`callora init`)**: Scans source code directly (zero external doc-generator dependency required) and generates `callora.json`:
   - **Go**: Gin, Echo, Fiber, Chi, `net/http`, plus `swaggo` comments and struct tags
   - **Java / Kotlin**: Spring Boot (`@RestController`, `@RequestMapping`, `@GetMapping`/`@PostMapping`/etc., `@PathVariable`, `@RequestParam`, `@RequestBody`, DTO classes, Java `record`s, enums, `application.properties`/`application.yml`)

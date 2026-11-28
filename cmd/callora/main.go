@@ -159,26 +159,21 @@ func runInit(args []string) {
 
 	if shouldBundleUI {
 		uiDir := filepath.Dir(specOutPath)
-		uiPath := filepath.Join(uiDir, "index.html")
 		uiTitle := res.Spec.Info.Title
 		if uiTitle == "" {
 			uiTitle = "Callora | API Studio"
 		} else if !strings.Contains(strings.ToLower(uiTitle), "callora") {
 			uiTitle = uiTitle + " | Callora"
 		}
-		htmlBytes, err := callora.RenderHTML(callora.Config{
+		if err := callora.WriteStaticUI(uiDir, callora.Config{
 			Title:    uiTitle,
 			SpecURL:  "./" + filepath.Base(specOutPath),
 			BasePath: "/",
 			Theme:    *theme,
-		})
-		if err != nil {
-			log.Fatalf("[error] Failed to render common index.html: %v", err)
+		}); err != nil {
+			log.Fatalf("[error] Failed to bundle Callora UI: %v", err)
 		}
-		if err := os.WriteFile(uiPath, htmlBytes, 0644); err != nil {
-			log.Fatalf("[error] Failed to write %s: %v", uiPath, err)
-		}
-		fmt.Printf("[ok] Bundled common Callora UI at %s\n", uiPath)
+		fmt.Printf("[ok] Bundled common Callora UI at %s\n", filepath.Join(uiDir, "index.html"))
 	}
 
 	printNextSteps(res, specOutPath, docsGoPath, shouldBundleUI)

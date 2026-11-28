@@ -3,6 +3,8 @@ package callora_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -150,7 +152,42 @@ func TestCalloraHTTPHandlerAndRenderHTML(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenderHTML failed: %v", err)
 	}
-	if !strings.Contains(string(rendered), "Static Bundle") || !strings.Contains(string(rendered), "./callora.json") {
+	if !strings.Contains(string(rendered), "Static Bundle") ||
+		(!strings.Contains(string(rendered), "./callora.json") && !strings.Contains(string(rendered), `.\/callora.json`)) {
 		t.Errorf("expected rendered HTML to contain static bundle config")
+	}
+
+	// Verify split static assets are served by Gin Handler
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	callora.Register(r, "/callora")
+	for _, tc := range []struct {
+		path        string
+		contentType string
+	}{
+		{"/callora/styles.css", "text/css"},
+		{"/callora/app.js", "application/javascript"},
+		{"/callora/vendor/lucide.min.js", "application/javascript"},
+	} {
+		assetReq, _ := http.NewRequest("GET", tc.path, nil)
+		assetW := httptest.NewRecorder()
+		r.ServeHTTP(assetW, assetReq)
+		if assetW.Code != http.StatusOK {
+			t.Fatalf("expected 200 for %s, got %d", tc.path, assetW.Code)
+		}
+		if !strings.Contains(assetW.Header().Get("Content-Type"), tc.contentType) {
+			t.Errorf("expected %s for %s, got %s", tc.contentType, tc.path, assetW.Header().Get("Content-Type"))
+		}
+	}
+
+	// Verify WriteStaticUI writes all split assets
+	outDir := t.TempDir()
+	if err := callora.WriteStaticUI(outDir, callora.Config{Title: "Split UI", SpecURL: "./callora.json"}); err != nil {
+		t.Fatalf("WriteStaticUI failed: %v", err)
+	}
+	for _, rel := range []string{"index.html", "styles.css", "app.js", "vendor/lucide.min.js"} {
+		if _, err := os.Stat(filepath.Join(outDir, rel)); err != nil {
+			t.Errorf("expected %s to be written by WriteStaticUI: %v", rel, err)
+		}
 	}
 }
