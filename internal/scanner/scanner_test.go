@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rajarathinam-MurugesaPandiyan/callora/internal/scanner"
+	"github.com/Tectriad/callora/internal/scanner"
 )
 
 func writeFixture(t *testing.T, root, rel, content string) {

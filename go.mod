@@ -1,4 +1,4 @@
-module github.com/rajarathinam-MurugesaPandiyan/callora
+module github.com/Tectriad/callora
 
 go 1.25.0
 

@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/rajarathinam-MurugesaPandiyan/callora/internal/spec"
+	"github.com/Tectriad/callora/internal/spec"
 	"gopkg.in/yaml.v3"
 )
 

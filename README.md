@@ -19,14 +19,22 @@
 
 ## Installation
 
-### Install the CLI
+### Install via Homebrew (macOS / Linux — Recommended)
+No Go toolchain required:
 ```bash
-go install github.com/rajarathinam-MurugesaPandiyan/callora/cmd/callora@latest
+brew tap Tectriad/callora https://github.com/Tectriad/callora
+brew install Tectriad/callora/callora
+```
+*(Or install from `main` anytime via `brew install --HEAD Tectriad/callora/callora`.)*
+
+### Install via Go
+```bash
+go install github.com/Tectriad/callora/cmd/callora@latest
 ```
 
 ### Add as a Go Module Dependency
 ```bash
-go get github.com/rajarathinam-MurugesaPandiyan/callora@latest
+go get github.com/Tectriad/callora@latest
 ```
 
 ---
@@ -44,7 +52,7 @@ go get github.com/rajarathinam-MurugesaPandiyan/callora@latest
    ```go
    import (
        "<your-module>/docs"
-       "github.com/rajarathinam-MurugesaPandiyan/callora"
+       "github.com/Tectriad/callora"
    )
 
    callora.Register(r, "/callora", callora.Config{

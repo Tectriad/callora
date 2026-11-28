@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rajarathinam-MurugesaPandiyan/callora"
+	"github.com/Tectriad/callora"
 )
 
 func TestCalloraHandler(t *testing.T) {

@@ -19,7 +19,7 @@ const FRAMEWORK_TABS = [
     codeTitle: 'routes/routes.go',
     code: `import (
     "<your-module>/docs"
-    "github.com/rajarathinam-MurugesaPandiyan/callora"
+    "github.com/Tectriad/callora"
 )
 
 func RegisterRoutes(r *gin.Engine) {
@@ -162,38 +162,39 @@ export default function DocsPage({ initialSection }) {
         <section id="install" className="docs-section">
           <h2>1. Install the Callora CLI</h2>
           <p>
-            Callora compiles to a single Go binary with zero external tools needed at runtime.
-            Follow these steps to install and verify it:
+            Callora compiles to a single binary with zero external tools needed at runtime.
+            Install it globally via <strong>Homebrew</strong> (no Go required) or <code>go install</code>,
+            then use it across Go, Spring Boot, Node.js, and Python projects:
           </p>
 
           <ol className="step-list">
             <li className="step-item">
               <span className="step-num">1</span>
               <div style={{ minWidth: 0 }}>
-                <strong>Install the CLI globally</strong>
+                <strong>Install via Homebrew (macOS / Linux)</strong>
                 <CodeBlock
-                  title="zsh / bash"
-                  code={`go install github.com/rajarathinam-MurugesaPandiyan/callora/cmd/callora@latest`}
+                  title="brew"
+                  code={`brew tap Tectriad/callora https://github.com/Tectriad/callora\nbrew install Tectriad/callora/callora\ncallora version`}
                 />
               </div>
             </li>
             <li className="step-item">
               <span className="step-num">2</span>
               <div style={{ minWidth: 0 }}>
-                <strong>Ensure Go bin is on your PATH</strong>
+                <strong>Or install via Go</strong>
                 <CodeBlock
-                  title="~/.zshrc"
-                  code={`echo 'export PATH="$HOME/go/bin:$PATH"' >> ~/.zshrc\nsource ~/.zshrc\ncallora version`}
+                  title="go install"
+                  code={`go install github.com/Tectriad/callora/cmd/callora@latest\n\n# Add Go bin to PATH if needed:\necho 'export PATH="$HOME/go/bin:$PATH"' >> ~/.zshrc\nsource ~/.zshrc`}
                 />
               </div>
             </li>
             <li className="step-item">
               <span className="step-num">3</span>
               <div style={{ minWidth: 0 }}>
-                <strong>Add the Go module (for Go backends)</strong>
+                <strong>Add the Go SDK (for Go servers)</strong>
                 <CodeBlock
                   title="In your Go backend repo"
-                  code={`go get github.com/rajarathinam-MurugesaPandiyan/callora@latest`}
+                  code={`go get github.com/Tectriad/callora@latest`}
                 />
               </div>
             </li>

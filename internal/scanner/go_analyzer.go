@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/rajarathinam-MurugesaPandiyan/callora/internal/spec"
+	"github.com/Tectriad/callora/internal/spec"
 )
 
 type goStructField struct {

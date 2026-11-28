@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rajarathinam-MurugesaPandiyan/callora"
-	"github.com/rajarathinam-MurugesaPandiyan/callora/internal/scanner"
+	"github.com/Tectriad/callora"
+	"github.com/Tectriad/callora/internal/scanner"
 )
 
 const version = "1.0.0"
@@ -340,7 +340,7 @@ func printNextSteps(res *scanner.ScanResult, specOutPath, docsGoPath string, bun
 	switch res.DetectedFramework {
 	case scanner.FrameworkGo:
 		fmt.Println("  1. Import Callora (and your generated docs package) in your Go router:")
-		fmt.Println(`       import "github.com/rajarathinam-MurugesaPandiyan/callora"`)
+		fmt.Println(`       import "github.com/Tectriad/callora"`)
 		if docsGoPath != "" {
 			fmt.Println(`       // with "<your-module>/docs":`)
 			fmt.Println(`       callora.Register(r, "/callora", callora.Config{Title: "` + res.Spec.Info.Title + `", DocFunc: docs.ReadDoc})`)

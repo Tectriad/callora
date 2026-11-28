@@ -97,7 +97,7 @@ export default function LandingPage({ onNavigate }) {
   const [sendCount, setSendCount] = useState(0)
 
   const activeEp = PREVIEW_ENDPOINTS.find((e) => e.id === selectedId) || PREVIEW_ENDPOINTS[0]
-  const installCmd = 'go install github.com/rajarathinam-MurugesaPandiyan/callora/cmd/callora@latest'
+  const installCmd = 'brew tap Tectriad/callora https://github.com/Tectriad/callora && brew install callora'
 
   const copyInstall = async () => {
     try {

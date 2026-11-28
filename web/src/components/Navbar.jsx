@@ -57,7 +57,7 @@ export default function Navbar({ page, onNavigate, theme, onToggleTheme }) {
           </button>
           <a
             className="topbar-pill"
-            href="https://github.com/rajarathinam-MurugesaPandiyan/callora"
+            href="https://github.com/Tectriad/callora"
             target="_blank"
             rel="noreferrer"
           >
