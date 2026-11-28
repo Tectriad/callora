@@ -32,22 +32,27 @@ type goStructDef struct {
 }
 
 type goHandlerInfo struct {
-	Name        string
-	Summary     string
-	Description string
-	Tags        []string
-	Params      []spec.Parameter
-	BodyType    string
-	BodyPkg     string
-	Secured     bool
-	SwagRouter  string
-	SwagMethod  string
+	Name          string
+	PkgName       string
+	RecvName      string
+	IsHTTPHandler bool
+	Summary       string
+	Description   string
+	Tags          []string
+	Params        []spec.Parameter
+	BodyType      string
+	BodyPkg       string
+	InlineStruct  *goStructDef
+	Secured       bool
+	SwagRouter    string
+	SwagMethod    string
 }
 
 type goRouteEntry struct {
 	Method      string
 	Path        string
 	HandlerName string
+	RecvHint    string
 	Secured     bool
 	TagHint     string
 }
@@ -81,7 +86,8 @@ func scanGo(opts ScanOptions) (*ScanResult, error) {
 	fset := token.NewFileSet()
 	structs := make(map[string]*goStructDef)
 	structsByShort := make(map[string]*goStructDef)
-	handlers := make(map[string]*goHandlerInfo)
+	handlersByName := make(map[string][]*goHandlerInfo)
+	var allHandlers []*goHandlerInfo
 	var routes []goRouteEntry
 	filesScanned := 0
 
@@ -143,13 +149,15 @@ func scanGo(opts ScanOptions) (*ScanResult, error) {
 				continue
 			}
 			info := extractGoHandlerInfo(fn, pkgName)
-			handlers[fn.Name.Name] = info
-			if fn.Recv != nil && len(fn.Recv.List) > 0 {
-				recvName := exprTypeName(fn.Recv.List[0].Type)
-				if recvName != "" {
-					handlers[recvName+"."+fn.Name.Name] = info
-				}
+			if info.InlineStruct != nil {
+				structs[info.InlineStruct.Key] = info.InlineStruct
+				structsByShort[info.InlineStruct.Name] = info.InlineStruct
 			}
+			handlersByName[fn.Name.Name] = append(handlersByName[fn.Name.Name], info)
+			if info.RecvName != "" {
+				handlersByName[info.RecvName+"."+fn.Name.Name] = append(handlersByName[info.RecvName+"."+fn.Name.Name], info)
+			}
+			allHandlers = append(allHandlers, info)
 
 			// 3. Collect routes registered inside this function
 			if fn.Body != nil {
@@ -237,7 +245,7 @@ func scanGo(opts ScanOptions) (*ScanResult, error) {
 		}
 		seenRoutes[key] = true
 
-		info := handlers[rt.HandlerName]
+		info := resolveGoHandler(handlersByName, rt.HandlerName, rt.RecvHint)
 		op := &spec.Operation{
 			Responses: map[string]spec.Response{
 				"200": {Description: "Successful response"},
@@ -287,7 +295,7 @@ func scanGo(opts ScanOptions) (*ScanResult, error) {
 	}
 
 	// Also add any @Router swaggo-annotated handlers not already discovered via route AST
-	for _, info := range handlers {
+	for _, info := range allHandlers {
 		if info.SwagRouter == "" || info.SwagMethod == "" {
 			continue
 		}
@@ -444,6 +452,7 @@ func extractGoRoutesFromBlock(block *ast.BlockStmt, currentPrefix string, curren
 							Method:      upper,
 							Path:        spec.JoinPaths(base, subPath),
 							HandlerName: extractHandlerShortName(handlerExpr),
+							RecvHint:    extractHandlerRecvHint(handlerExpr),
 							Secured:     secured,
 						})
 					}
@@ -471,6 +480,7 @@ func extractGoRoutesFromBlock(block *ast.BlockStmt, currentPrefix string, curren
 							Method:      m,
 							Path:        spec.JoinPaths(base, p),
 							HandlerName: extractHandlerShortName(handlerExpr),
+							RecvHint:    extractHandlerRecvHint(handlerExpr),
 							Secured:     secured,
 						})
 					}
@@ -482,7 +492,22 @@ func extractGoRoutesFromBlock(block *ast.BlockStmt, currentPrefix string, curren
 
 func extractGoHandlerInfo(fn *ast.FuncDecl, pkgName string) *goHandlerInfo {
 	info := &goHandlerInfo{
-		Name: fn.Name.Name,
+		Name:    fn.Name.Name,
+		PkgName: pkgName,
+	}
+	if fn.Recv != nil && len(fn.Recv.List) > 0 {
+		info.RecvName = exprTypeName(fn.Recv.List[0].Type)
+	}
+	if fn.Type != nil && fn.Type.Params != nil {
+		for _, p := range fn.Type.Params.List {
+			pt := exprTypeName(p.Type)
+			if strings.Contains(pt, "gin.Context") ||
+				strings.Contains(pt, "http.ResponseWriter") ||
+				strings.Contains(pt, "echo.Context") ||
+				strings.Contains(pt, "fiber.Ctx") {
+				info.IsHTTPHandler = true
+			}
+		}
 	}
 
 	// Parse swaggo comments if present
@@ -496,6 +521,7 @@ func extractGoHandlerInfo(fn *ast.FuncDecl, pkgName string) *goHandlerInfo {
 			switch {
 			case strings.HasPrefix(lower, "@summary"):
 				info.Summary = strings.TrimSpace(text[len("@summary"):])
+				info.IsHTTPHandler = true
 			case strings.HasPrefix(lower, "@description"):
 				info.Description = strings.TrimSpace(text[len("@description"):])
 			case strings.HasPrefix(lower, "@tags"):
@@ -506,6 +532,7 @@ func extractGoHandlerInfo(fn *ast.FuncDecl, pkgName string) *goHandlerInfo {
 						info.Tags = append(info.Tags, t)
 					}
 				}
+				info.IsHTTPHandler = true
 			case strings.HasPrefix(lower, "@security"):
 				info.Secured = true
 			case strings.HasPrefix(lower, "@router"):
@@ -513,11 +540,13 @@ func extractGoHandlerInfo(fn *ast.FuncDecl, pkgName string) *goHandlerInfo {
 				if m := swagRouterRe.FindStringSubmatch(raw); len(m) == 3 {
 					info.SwagRouter = m[1]
 					info.SwagMethod = strings.ToUpper(m[2])
+					info.IsHTTPHandler = true
 				}
 			case strings.HasPrefix(lower, "@param"):
 				raw := strings.TrimSpace(text[len("@param"):])
 				if m := swagParamRe.FindStringSubmatch(raw); len(m) == 6 {
 					pName, pIn, pType, pReq, pDesc := m[1], strings.ToLower(m[2]), m[3], m[4] == "true", m[5]
+					info.IsHTTPHandler = true
 					if pIn == "body" {
 						info.BodyType = pType
 						info.BodyPkg = pkgName
@@ -538,9 +567,26 @@ func extractGoHandlerInfo(fn *ast.FuncDecl, pkgName string) *goHandlerInfo {
 	// Inspect AST body for c.Param, c.Query, c.ShouldBindJSON, var decls
 	if fn.Body != nil {
 		localTypes := map[string]string{}
+		inlineStructs := map[string]*goStructDef{}
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
 			switch node := n.(type) {
 			case *ast.ValueSpec:
+				if st, ok := node.Type.(*ast.StructType); ok && st.Fields != nil {
+					synName := fn.Name.Name + "Request"
+					def := &goStructDef{
+						Key:     pkgName + "." + synName,
+						PkgName: pkgName,
+						Name:    synName,
+					}
+					for _, f := range st.Fields.List {
+						parseGoStructField(def, f, pkgName)
+					}
+					for _, ident := range node.Names {
+						localTypes[ident.Name] = def.Key
+						inlineStructs[ident.Name] = def
+					}
+					return true
+				}
 				tName := exprTypeName(node.Type)
 				if tName != "" {
 					for _, ident := range node.Names {
@@ -607,7 +653,7 @@ func extractGoHandlerInfo(fn *ast.FuncDecl, pkgName string) *goHandlerInfo {
 							}
 						}
 					}
-				case "ShouldBindJSON", "BindJSON", "ShouldBind", "Decode":
+				case "ShouldBindJSON", "BindJSON", "ShouldBind", "Bind", "ShouldBindWith", "BindWith", "Decode":
 					if len(node.Args) >= 1 && info.BodyType == "" {
 						arg := node.Args[0]
 						if unary, ok := arg.(*ast.UnaryExpr); ok {
@@ -617,6 +663,9 @@ func extractGoHandlerInfo(fn *ast.FuncDecl, pkgName string) *goHandlerInfo {
 							if tName, found := localTypes[ident.Name]; found {
 								info.BodyType = tName
 								info.BodyPkg = pkgName
+							}
+							if def, ok := inlineStructs[ident.Name]; ok {
+								info.InlineStruct = def
 							}
 						}
 					}
@@ -801,6 +850,63 @@ func extractHandlerShortName(expr ast.Expr) string {
 		return e.Sel.Name
 	}
 	return ""
+}
+
+func extractHandlerRecvHint(expr ast.Expr) string {
+	sel, ok := expr.(*ast.SelectorExpr)
+	if !ok {
+		return ""
+	}
+	part := ""
+	switch x := sel.X.(type) {
+	case *ast.SelectorExpr:
+		part = x.Sel.Name
+	case *ast.Ident:
+		part = x.Name
+	}
+	part = strings.ToLower(part)
+	for _, suffix := range []string{"controller", "handler", "impl", "ctrl"} {
+		part = strings.TrimSuffix(part, suffix)
+	}
+	return part
+}
+
+func resolveGoHandler(handlersByName map[string][]*goHandlerInfo, name, recvHint string) *goHandlerInfo {
+	candidates := handlersByName[name]
+	if len(candidates) == 0 {
+		return nil
+	}
+	if len(candidates) == 1 {
+		return candidates[0]
+	}
+	var best *goHandlerInfo
+	bestScore := -999
+	for _, cand := range candidates {
+		score := 0
+		if cand.IsHTTPHandler {
+			score += 10
+		}
+		if cand.BodyType != "" {
+			score += 3
+		}
+		if cand.Summary != "" || len(cand.Tags) > 0 {
+			score += 3
+		}
+		if recvHint != "" {
+			if strings.Contains(strings.ToLower(cand.RecvName), recvHint) || strings.Contains(strings.ToLower(cand.PkgName), recvHint) {
+				score += 5
+			}
+		}
+		pkgLower := strings.ToLower(cand.PkgName)
+		if strings.Contains(pkgLower, "service") || strings.Contains(pkgLower, "repo") {
+			score -= 5
+		}
+		if best == nil || score > bestScore {
+			best = cand
+			bestScore = score
+		}
+	}
+	return best
 }
 
 func addUniqueParam(list *[]spec.Parameter, p spec.Parameter) {

@@ -368,6 +368,15 @@
     renderHeaders(ep);
     renderBody(ep);
     clearResponse();
+
+    // Auto-select Body tab for write endpoints that have a request body schema and no URL params
+    const hasBodySchema = Boolean(extractBodySchema(ep));
+    const hasParams = document.querySelectorAll("#paramsTableBody tr.param-row").length > 0;
+    if (hasBodySchema && !hasParams && ep.method !== "GET" && ep.method !== "DELETE" && ep.method !== "HEAD") {
+      switchReqTab("body");
+    } else {
+      switchReqTab("params");
+    }
   }
 
   function onMethodChanged() {
@@ -702,8 +711,14 @@
     if (propDef.format === "date-time") return new Date().toISOString();
     if (propDef.format === "date") return new Date().toISOString().slice(0, 10);
     if (propDef.format === "uri" || propDef.format === "url" || lower.includes("url")) return "https://example.com";
-    if (lower.includes("phone")) return "+15550109999";
+    if (lower.includes("phone")) return "+919876543210";
+    if (lower.includes("otp")) return "123456";
+    if (lower === "_id" || lower === "id" || lower.endsWith("id")) return "6748a1b2c3d4e5f607182930";
     if (lower.includes("password")) return "Secret@123";
+    if (lower.includes("city")) return "Chennai";
+    if (lower.includes("state")) return "Tamil Nadu";
+    if (lower.includes("country")) return "India";
+    if (lower.includes("postal") || lower.includes("zip")) return "600040";
     if (lower.includes("name")) return "Sample Name";
     if (lower.includes("status")) return "active";
     return `sample_${propName}`;

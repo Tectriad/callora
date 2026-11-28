@@ -226,3 +226,73 @@ app.include_router(router, prefix="/api/v1")
 		t.Errorf("expected ItemCreate Pydantic schema")
 	}
 }
+
+func TestScanGoGinControllerVsServiceSameMethodName(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir, "go.mod", "module example.com/app\n\ngo 1.25.0\n\nrequire github.com/gin-gonic/gin v1.11.0\n")
+	writeFixture(t, dir, "models/owner.go", `package models
+
+type SendOTPRequest struct {
+	Email string `+"`json:\"email\" binding:\"required,email\"`"+`
+}
+`)
+	writeFixture(t, dir, "controller/owner/impl.go", `package owner
+
+import (
+	"example.com/app/models"
+	"github.com/gin-gonic/gin"
+)
+
+type OwnerImpl struct{}
+
+// SendOTP godoc
+// @Summary Send email OTP
+// @Tags Owner
+// @Param request body models.SendOTPRequest true "Owner Email"
+func (h *OwnerImpl) SendOTP(c *gin.Context) {
+	var req models.SendOTPRequest
+	_ = c.ShouldBindJSON(&req)
+}
+`)
+	// Alphabetically after controller/ — must NOT overwrite HTTP handler SendOTP
+	writeFixture(t, dir, "service/owner/impl.go", `package owner
+
+import "context"
+
+type OwnerService struct{}
+
+func (s *OwnerService) SendOTP(ctx context.Context, email string) error {
+	return nil
+}
+`)
+	writeFixture(t, dir, "routes/routes.go", `package routes
+
+import "github.com/gin-gonic/gin"
+
+type Controller struct {
+	OwnerController interface{ SendOTP(*gin.Context) }
+}
+
+func Register(r *gin.Engine, h *Controller) {
+	r.POST("/public/owner/send-otp", h.OwnerController.SendOTP)
+}
+`)
+
+	res, err := scanner.Scan(scanner.ScanOptions{RootDir: dir, Framework: "auto"})
+	if err != nil {
+		t.Fatalf("scan failed: %v", err)
+	}
+	op := res.Spec.Paths["/public/owner/send-otp"]["post"]
+	if op == nil {
+		t.Fatalf("expected POST /public/owner/send-otp")
+	}
+	if op.Summary != "Send email OTP" {
+		t.Errorf("expected summary 'Send email OTP', got %q", op.Summary)
+	}
+	if op.RequestBody == nil || op.RequestBody.Content["application/json"].Schema == nil {
+		t.Fatalf("expected RequestBody with JSON schema, got nil")
+	}
+	if res.Spec.Components.Schemas["models.SendOTPRequest"] == nil {
+		t.Errorf("expected models.SendOTPRequest schema in components.schemas")
+	}
+}
