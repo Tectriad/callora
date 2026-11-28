@@ -35,18 +35,22 @@ go get github.com/rajarathinam-MurugesaPandiyan/callora@latest
 
 ### 1. Go (Gin / `net/http`)
 
-1. Generate `docs/callora.json` (optional if you pass `DocFunc` like `docs.SwaggerInfo.ReadDoc`):
+1. Generate `docs/callora.json` and `docs/docs.go`:
    ```bash
    callora init
    ```
+   `docs/docs.go` embeds `callora.json` via `//go:embed` and exposes `docs.ReadDoc`, `docs.CalloraInfo.ReadDoc`, and `docs.SwaggerInfo.ReadDoc` (drop-in compatibility for projects migrating from `swaggo`).
 2. Register Callora in your Gin router:
    ```go
-   import "github.com/rajarathinam-MurugesaPandiyan/callora"
+   import (
+       "<your-module>/docs"
+       "github.com/rajarathinam-MurugesaPandiyan/callora"
+   )
 
    callora.Register(r, "/callora", callora.Config{
        Title:   "My Service | Callora",
+       DocFunc: docs.ReadDoc,
        SpecURL: "/callora/callora.json",
-       // Optional: DocFunc: docs.SwaggerInfo.ReadDoc,
    })
    ```
    Or with standard `net/http`:
