@@ -80,7 +80,7 @@ func runInit(args []string) {
 	baseURL := fs.String("base-url", "", "Default server base URL (e.g. http://localhost:8080)")
 	bundleUI := fs.String("ui", "auto", "Bundle common index.html next to callora.json (auto, true, false)")
 	goDocs := fs.String("go-docs", "auto", "Generate Go docs.go wrapper embedding callora.json (auto, true, false)")
-	theme := fs.String("theme", "dark", "Initial UI theme when bundling index.html (dark, light)")
+	theme := fs.String("theme", "", "Initial UI theme when bundling index.html (auto, dark, light)")
 	_ = fs.Parse(args)
 
 	fmt.Printf("[callora] Scanning project at %s (framework: %s)...\n", *dir, *framework)
@@ -261,7 +261,7 @@ func runServe(args []string) {
 	specURL := fs.String("url", "", "Remote OpenAPI/Swagger JSON URL (e.g. http://localhost:8080/v3/api-docs)")
 	port := fs.String("port", "8085", "Port to serve standalone Callora UI")
 	title := fs.String("title", "Callora | API Studio", "Web page title")
-	theme := fs.String("theme", "dark", "Initial UI theme (dark, light)")
+	theme := fs.String("theme", "", "Initial UI theme (auto, dark, light)")
 	_ = fs.Parse(args)
 
 	var handler http.Handler

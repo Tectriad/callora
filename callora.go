@@ -13,7 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-//go:embed ui
+//go:embed ui assets
 var uiFS embed.FS
 
 var parsedTemplate = template.Must(template.New("index.html").Delims("[[", "]]").ParseFS(uiFS, "ui/index.html"))
@@ -77,7 +77,7 @@ func defaultConfig() Config {
 		Title:    "Callora | API Studio",
 		SpecURL:  "/callora/callora.json",
 		BasePath: "/callora",
-		Theme:    "dark",
+		Theme:    "",
 	}
 }
 
@@ -88,9 +88,6 @@ func normalizeConfig(cfg Config) Config {
 	}
 	if cfg.BasePath == "" {
 		cfg.BasePath = def.BasePath
-	}
-	if cfg.Theme == "" {
-		cfg.Theme = def.Theme
 	}
 	if cfg.DocFunc != nil && len(cfg.SpecData) == 0 {
 		cfg.SpecData = []byte(cfg.DocFunc())
@@ -125,20 +122,23 @@ func RenderHTML(cfg Config) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// WriteStaticUI writes the split UI assets (index.html, styles.css, app.js, vendor/lucide.min.js)
+// WriteStaticUI writes the split UI assets (index.html, styles.css, app.js, vendor/*, assets/logo.json)
 // into targetDir so non-Go frameworks can serve Callora statically.
 func WriteStaticUI(targetDir string, cfg Config) error {
 	rendered, err := RenderHTML(cfg)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Join(targetDir, "vendor"), 0755); err != nil {
-		return err
+	for _, sub := range []string{"vendor", "assets"} {
+		if err := os.MkdirAll(filepath.Join(targetDir, sub), 0755); err != nil {
+			return err
+		}
 	}
 	if err := os.WriteFile(filepath.Join(targetDir, "index.html"), rendered, 0644); err != nil {
 		return err
 	}
-	for _, rel := range []string{"styles.css", "app.js", "vendor/lucide.min.js"} {
+	uiFiles := []string{"styles.css", "app.js", "vendor/lucide.min.js", "vendor/lottie.min.js"}
+	for _, rel := range uiFiles {
 		data, err := fs.ReadFile(uiFS, "ui/"+rel)
 		if err != nil {
 			return err
@@ -146,6 +146,13 @@ func WriteStaticUI(targetDir string, cfg Config) error {
 		if err := os.WriteFile(filepath.Join(targetDir, filepath.FromSlash(rel)), data, 0644); err != nil {
 			return err
 		}
+	}
+	logoData, err := fs.ReadFile(uiFS, "assets/logo.json")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(targetDir, "assets", "logo.json"), logoData, 0644); err != nil {
+		return err
 	}
 	return nil
 }
@@ -165,6 +172,12 @@ func tryServeStaticAsset(reqPath string) (string, []byte, bool) {
 	case strings.HasSuffix(reqPath, "/vendor/lucide.min.js"):
 		data, err := fs.ReadFile(uiFS, "ui/vendor/lucide.min.js")
 		return "application/javascript; charset=utf-8", data, err == nil
+	case strings.HasSuffix(reqPath, "/vendor/lottie.min.js"):
+		data, err := fs.ReadFile(uiFS, "ui/vendor/lottie.min.js")
+		return "application/javascript; charset=utf-8", data, err == nil
+	case strings.HasSuffix(reqPath, "/assets/logo.json"):
+		data, err := fs.ReadFile(uiFS, "assets/logo.json")
+		return "application/json; charset=utf-8", data, err == nil
 	case strings.HasSuffix(reqPath, "/app.js"):
 		data, err := fs.ReadFile(uiFS, "ui/app.js")
 		return "application/javascript; charset=utf-8", data, err == nil

@@ -8,7 +8,7 @@
     title: !RAW_CONFIG.title || RAW_CONFIG.title.startsWith(UNRENDERED_PREFIX) ? "Callora | API Studio" : RAW_CONFIG.title,
     specUrl: !RAW_CONFIG.specUrl || RAW_CONFIG.specUrl.startsWith(UNRENDERED_PREFIX) ? "./callora.json" : RAW_CONFIG.specUrl,
     basePath: !RAW_CONFIG.basePath || RAW_CONFIG.basePath.startsWith(UNRENDERED_PREFIX) ? "/" : RAW_CONFIG.basePath,
-    theme: !RAW_CONFIG.theme || RAW_CONFIG.theme.startsWith(UNRENDERED_PREFIX) ? "dark" : RAW_CONFIG.theme
+    theme: !RAW_CONFIG.theme || RAW_CONFIG.theme.startsWith(UNRENDERED_PREFIX) ? "" : RAW_CONFIG.theme
   };
 
   if (RAW_CONFIG.title && RAW_CONFIG.title.startsWith(UNRENDERED_PREFIX)) {
@@ -31,6 +31,24 @@
   function refreshIcons() {
     if (window.lucide && typeof window.lucide.createIcons === "function") {
       window.lucide.createIcons();
+    }
+  }
+
+  function initBrandLottie() {
+    const container = document.getElementById("brandLogoLottie");
+    if (!container || !window.lottie) return;
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const anim = window.lottie.loadAnimation({
+      container,
+      renderer: "svg",
+      loop: !reducedMotion,
+      autoplay: !reducedMotion,
+      path: "./assets/logo.json"
+    });
+    if (reducedMotion) {
+      anim.addEventListener("DOMLoaded", () => {
+        anim.goToAndStop(anim.totalFrames - 1, true);
+      });
     }
   }
 
@@ -57,6 +75,7 @@
     loadSavedHistory();
     initKeyboardShortcuts();
     initDialogLightDismissFallback();
+    initBrandLottie();
     refreshIcons();
     loadSpec();
   }
@@ -67,7 +86,14 @@
     initApp();
   }
 
-  function applyThemeUI(isDark) {
+  function getEffectiveTheme() {
+    const explicit = document.documentElement.getAttribute("data-theme");
+    if (explicit === "dark" || explicit === "light") return explicit;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applyThemeUI(theme) {
+    const isDark = theme === "dark";
     const iconEl = document.getElementById("themeIcon");
     const labelEl = document.getElementById("themeLabel");
     const btnEl = document.getElementById("themeBtn");
@@ -84,18 +110,28 @@
   }
 
   function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle("dark");
-    document.documentElement.classList.toggle("light", !isDark);
-    applyThemeUI(isDark);
-    localStorage.setItem("callora_theme", isDark ? "dark" : "light");
+    const next = getEffectiveTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("callora_theme", next);
+    applyThemeUI(next);
   }
 
   function loadSavedTheme() {
-    const saved = localStorage.getItem("callora_theme") || CALLORA_CONFIG.theme || "dark";
-    const isDark = saved === "dark";
-    document.documentElement.classList.toggle("dark", isDark);
-    document.documentElement.classList.toggle("light", !isDark);
-    applyThemeUI(isDark);
+    const saved = localStorage.getItem("callora_theme") || CALLORA_CONFIG.theme;
+    if (saved === "dark" || saved === "light") {
+      document.documentElement.setAttribute("data-theme", saved);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    applyThemeUI(getEffectiveTheme());
+
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if (!localStorage.getItem("callora_theme") && !CALLORA_CONFIG.theme) {
+          applyThemeUI(getEffectiveTheme());
+        }
+      });
+    }
   }
 
   function loadSavedEnvironment() {
@@ -138,12 +174,12 @@
     if (statusWrap) {
       if (envVariables.token) {
         statusWrap.innerHTML =
-          '<i data-lucide="shield-check" class="icon-13" style="color: var(--emerald);"></i>' +
-          '<span id="quickAuthLabel" style="color: var(--emerald);">Auth: Bearer active</span>';
+          '<i data-lucide="shield-check" class="icon-13" style="color: #4ADE80;"></i>' +
+          '<span id="quickAuthLabel" style="color: #4ADE80;">Auth: Bearer active</span>';
       } else {
         statusWrap.innerHTML =
-          '<i data-lucide="shield" class="icon-13" style="color: var(--text-faint);"></i>' +
-          '<span id="quickAuthLabel" style="color: var(--text-muted);">Auth: None</span>';
+          '<i data-lucide="shield" class="icon-13"></i>' +
+          '<span id="quickAuthLabel">Auth: None</span>';
       }
       refreshIcons();
     }
@@ -157,7 +193,7 @@
   async function loadSpec() {
     const listEl = document.getElementById("endpointsList");
     listEl.innerHTML =
-      '<div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">Loading API specification...</div>';
+      '<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px;">Loading API specification...</div>';
 
     const basePath = window.location.pathname.replace(/\/index\.html$/, "").replace(/\/+$/, "");
     const candidateUrls = [
@@ -188,9 +224,9 @@
     }
 
     listEl.innerHTML = `
-      <div style="padding: 20px; text-align: center; color: var(--rose); font-size: 12px;">
+      <div style="padding: 20px; text-align: center; color: var(--error); font-size: 12px;">
         <p><strong>Failed to load API specification</strong></p>
-        <p style="margin: 6px 0; color: var(--text-faint);">${lastError ? lastError.message : "HTTP 404 Not Found"}</p>
+        <p style="margin: 6px 0; color: var(--text-muted);">${lastError ? lastError.message : "HTTP 404 Not Found"}</p>
         <button type="button" class="nav-pill" style="margin: 8px auto;" onclick="loadSpec()">Retry</button>
       </div>
     `;
@@ -278,14 +314,15 @@
       endpoints.forEach((ep) => {
         if (!firstEndpoint) firstEndpoint = ep;
 
+        const mLower = ep.method.toLowerCase();
         const itemEl = document.createElement("div");
-        itemEl.className = "endpoint-item";
+        itemEl.className = `sidebar-item endpoint ${mLower}`;
         itemEl.setAttribute("data-method", ep.method);
         itemEl.setAttribute("data-path", ep.path);
         itemEl.setAttribute("data-search", `${ep.method} ${ep.path} ${ep.summary}`.toLowerCase());
 
         itemEl.innerHTML = `
-          <span class="method-badge method-${ep.method.toLowerCase()}">${ep.method}</span>
+          <span class="method ${mLower}">${ep.method}</span>
           <span class="endpoint-path" title="${ep.summary}">${ep.path}</span>
         `;
 
@@ -298,24 +335,24 @@
     }
 
     if (firstEndpoint) {
-      const firstEl = listEl.querySelector(".endpoint-item");
+      const firstEl = listEl.querySelector(".sidebar-item");
       if (firstEl) selectEndpoint(firstEndpoint, firstEl);
     } else {
       listEl.innerHTML =
-        '<div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">No endpoints found in specification</div>';
+        '<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px;">No endpoints found in specification</div>';
     }
   }
 
   function resetActiveRequest() {
     if (!selectedEndpoint) return;
-    const activeEl = document.querySelector(".endpoint-item.active");
+    const activeEl = document.querySelector(".sidebar-item.selected");
     selectEndpoint(selectedEndpoint, activeEl);
   }
 
   function selectEndpoint(ep, itemEl) {
     selectedEndpoint = ep;
-    document.querySelectorAll(".endpoint-item").forEach((el) => el.classList.remove("active"));
-    if (itemEl) itemEl.classList.add("active");
+    document.querySelectorAll(".sidebar-item").forEach((el) => el.classList.remove("selected"));
+    if (itemEl) itemEl.classList.add("selected");
 
     document.getElementById("activeEndpointTag").textContent = ep.tag || "API";
     document.getElementById("activeEndpointSummary").textContent = ep.summary || ep.path;
@@ -393,7 +430,7 @@
 
     if (!relevant.length) {
       tbody.innerHTML =
-        '<tr><td colspan="4" style="color: var(--text-faint); text-align: center; padding: 20px;">No query or path parameters for this endpoint</td></tr>';
+        '<tr><td colspan="4" style="color: var(--text-subtle); text-align: center; padding: 20px;">No query or path parameters for this endpoint</td></tr>';
       return;
     }
 
@@ -412,14 +449,14 @@
       }
 
       tr.innerHTML = `
-        <td><input type="checkbox" class="kv-checkbox" checked onchange="recomputeURLFromParams()"></td>
+        <td><input type="checkbox" class="kv-checkbox" checked onchange="recomputeURLFromParams()" aria-label="Include parameter ${p.name}"></td>
         <td>
           <span style="font-family: var(--font-mono); font-weight: 600;">${p.name}</span>
           ${p.required ? '<span class="required-star">*</span>' : ""}
-          <div style="font-size: 10px; color: var(--text-faint);">${p.in} param ${p.description ? "— " + p.description : ""}</div>
+          <div style="font-size: 10px; color: var(--text-muted);">${p.in} param ${p.description ? "— " + p.description : ""}</div>
         </td>
         <td>
-          <input type="text" class="kv-input param-value" value="${String(defaultVal).replace(/"/g, "&quot;")}" placeholder="${paramType}" oninput="recomputeURLFromParams()">
+          <input type="text" class="kv-input param-value" value="${String(defaultVal).replace(/"/g, "&quot;")}" placeholder="${paramType}" oninput="recomputeURLFromParams()" aria-label="Value for ${p.name}">
         </td>
         <td><span class="param-type-badge">${paramType}</span></td>
       `;
@@ -783,12 +820,7 @@
       renderErrorResponse(err, elapsed);
     } finally {
       sendBtn.classList.remove("loading");
-      sendBtn.innerHTML = `
-        <i data-lucide="play" class="icon-14"></i>
-        <span>Send</span>
-        <span class="kbd-shortcut" style="color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.15); border: none;">⌘↵</span>
-      `;
-      refreshIcons();
+      sendBtn.innerHTML = '<span>Send</span><span class="kbd-shortcut">⌘↵</span>';
     }
   }
 
@@ -799,19 +831,35 @@
     });
   }
 
+  function statusClassForCode(status) {
+    if (status < 300) return "s2xx";
+    if (status < 400) return "s3xx";
+    if (status < 500) return "s4xx";
+    return "s5xx";
+  }
+
+  function timeClassForMs(elapsed) {
+    if (elapsed < 200) return "fast";
+    if (elapsed <= 1000) return "ok";
+    return "slow";
+  }
+
   function renderResponse(status, statusText, elapsed, size, rawText, json, headers) {
     document.getElementById("responseEmptyState").style.display = "none";
     document.getElementById("resTabsBar").style.display = "flex";
-    document.getElementById("resStatusBadge").style.display = "flex";
-    document.getElementById("resTimeMetric").style.display = "flex";
-    document.getElementById("resSizeMetric").style.display = "flex";
+    document.getElementById("resStatusBadge").style.display = "inline-flex";
+    document.getElementById("resTimeMetric").style.display = "inline-flex";
+    document.getElementById("resSizeMetric").style.display = "inline-flex";
     document.getElementById("copyResBtn").style.display = "inline-flex";
 
     const badge = document.getElementById("resStatusBadge");
     badge.textContent = `${status} ${statusText}`;
-    badge.className = "res-status-pill " + (status < 300 ? "status-2xx" : status < 500 ? "status-4xx" : "status-5xx");
+    badge.className = "status " + statusClassForCode(status);
 
-    document.getElementById("resTimeVal").textContent = `${elapsed}ms`;
+    const timeVal = document.getElementById("resTimeVal");
+    timeVal.textContent = `${elapsed}ms`;
+    timeVal.className = "time " + timeClassForMs(elapsed);
+
     document.getElementById("resSizeVal").textContent = size;
 
     const prettyEl = document.getElementById("responseContentPretty");
@@ -842,19 +890,21 @@
   function renderErrorResponse(err, elapsed) {
     document.getElementById("responseEmptyState").style.display = "none";
     document.getElementById("resTabsBar").style.display = "flex";
-    document.getElementById("resStatusBadge").style.display = "flex";
-    document.getElementById("resTimeMetric").style.display = "flex";
+    document.getElementById("resStatusBadge").style.display = "inline-flex";
+    document.getElementById("resTimeMetric").style.display = "inline-flex";
     document.getElementById("resSizeMetric").style.display = "none";
     document.getElementById("copyResBtn").style.display = "none";
 
     const badge = document.getElementById("resStatusBadge");
     badge.textContent = "Error: Network / CORS Failure";
-    badge.className = "res-status-pill status-5xx";
+    badge.className = "status s5xx";
 
-    document.getElementById("resTimeVal").textContent = `${elapsed}ms`;
+    const timeVal = document.getElementById("resTimeVal");
+    timeVal.textContent = `${elapsed}ms`;
+    timeVal.className = "time " + timeClassForMs(elapsed);
 
     document.getElementById("responseContentPretty").innerHTML = `
-      <div style="color: var(--rose); padding: 10px;">
+      <div style="color: var(--error); padding: 10px;">
         <p><strong>Failed to fetch:</strong> ${err.message}</p>
         <p style="color: var(--text-muted); font-size: 11px; margin-top: 6px;">
           Common reasons: Server not running on ${envVariables.baseUrl}, or CORS blocked.
@@ -913,13 +963,15 @@
     }
     json = json.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return json.replace(
-      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],:])/g,
       function (match) {
-        let cls = "json-number";
+        let cls = "json-punct";
         if (/^"/.test(match)) {
           cls = /:$/.test(match) ? "json-key" : "json-string";
+        } else if (/^-?\d/.test(match)) {
+          cls = "json-number";
         } else if (/true|false/.test(match)) {
-          cls = "json-boolean";
+          cls = "json-bool";
         } else if (/null/.test(match)) {
           cls = "json-null";
         }
@@ -992,17 +1044,18 @@
 
     if (!requestHistory.length) {
       listEl.innerHTML =
-        '<div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">No request history yet</div>';
+        '<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px;">No request history yet</div>';
       return;
     }
 
     requestHistory.forEach((h) => {
+      const mLower = h.method.toLowerCase();
       const itemEl = document.createElement("div");
-      itemEl.className = "endpoint-item";
+      itemEl.className = `sidebar-item endpoint ${mLower}`;
       itemEl.innerHTML = `
-        <span class="method-badge method-${h.method.toLowerCase()}">${h.method}</span>
+        <span class="method ${mLower}">${h.method}</span>
         <span class="endpoint-path" title="${h.url}">${h.url.replace(/^https?:\/\/[^\/]+/, "")}</span>
-        <span class="res-status-pill ${h.status < 300 ? "status-2xx" : "status-4xx"}" style="font-size: 9px; padding: 1px 4px;">${h.status}</span>
+        <span class="status ${statusClassForCode(h.status)}" style="font-size: 10px; padding: 1px 5px;">${h.status}</span>
       `;
       itemEl.onclick = () => {
         document.getElementById("requestMethodSelect").value = h.method;
@@ -1050,7 +1103,7 @@
 
   function filterEndpoints() {
     const q = document.getElementById("endpointSearchInput").value.toLowerCase().trim();
-    document.querySelectorAll(".endpoint-item").forEach((item) => {
+    document.querySelectorAll("#endpointsList .sidebar-item").forEach((item) => {
       const itemMethod = item.getAttribute("data-method");
       const matchesMethod = currentMethodFilter === "ALL" || itemMethod === currentMethodFilter;
       const matchesQuery = !q || item.getAttribute("data-search").includes(q);
@@ -1058,7 +1111,7 @@
     });
 
     document.querySelectorAll(".tag-group").forEach((group) => {
-      const visibleItems = group.querySelectorAll('.endpoint-item:not([style*="display: none"])');
+      const visibleItems = group.querySelectorAll('.sidebar-item:not([style*="display: none"])');
       group.style.display = visibleItems.length ? "block" : "none";
     });
   }
@@ -1089,7 +1142,7 @@
     tr.innerHTML = `
       <td><input type="text" class="kv-input env-key" value="${String(key).replace(/"/g, "&quot;")}" placeholder="variableName"></td>
       <td><input type="text" class="kv-input env-val" value="${String(val).replace(/"/g, "&quot;")}" placeholder="value"></td>
-      <td><button type="button" class="nav-pill" style="padding: 2px 6px; color: var(--rose);" onclick="this.closest('tr').remove()" aria-label="Remove variable">&times;</button></td>
+      <td><button type="button" class="nav-pill" style="padding: 2px 6px; color: var(--error);" onclick="this.closest('tr').remove()" aria-label="Remove variable">&times;</button></td>
     `;
     tbody.appendChild(tr);
   }
@@ -1141,7 +1194,6 @@
     loadSpec();
   }
 
-  // Expose handlers referenced from HTML attributes
   Object.assign(window, {
     resetToHome,
     openEnvModal,

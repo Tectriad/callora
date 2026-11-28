@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,22 +7,22 @@
   <title>[[.Title]]</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 
   <!-- Top Header Navigation -->
-  <header class="callora-navbar">
-    <div class="brand-section" onclick="resetToHome()">
+  <header class="topbar">
+    <button type="button" class="brand-section" onclick="resetToHome()" aria-label="Reload Callora API Studio">
       <div class="brand-logo" aria-hidden="true">
-        <i data-lucide="radio" class="icon-16"></i>
+        <div id="brandLogoLottie" class="brand-logo-lottie"></div>
       </div>
       <div class="brand-title">
         Callora
         <span class="brand-badge" id="specMetaBadge">API Studio</span>
       </div>
-    </div>
+    </button>
 
     <!-- Center controls -->
     <div class="nav-controls">
@@ -48,11 +48,11 @@
       </button>
 
       <!-- Theme Switcher -->
-      <button type="button" class="nav-pill" id="themeBtn" onclick="toggleTheme()" title="Switch to Light theme">
+      <button type="button" class="nav-pill" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">
         <span id="themeIcon" class="inline-flex-center">
-          <i data-lucide="sun" class="icon-14"></i>
+          <i data-lucide="moon" class="icon-14"></i>
         </span>
-        <span id="themeLabel" style="font-size: 12px; font-weight: 500;">Light</span>
+        <span id="themeLabel" style="font-size: 12px; font-weight: 500;">Dark</span>
       </button>
     </div>
   </header>
@@ -60,7 +60,7 @@
   <!-- Main Container -->
   <main class="callora-main">
     <!-- Left Sidebar -->
-    <aside class="callora-sidebar">
+    <aside class="sidebar">
       <div class="sidebar-tabs">
         <button type="button" class="sidebar-tab-btn active" id="tabEndpointsBtn" onclick="switchSidebarTab('endpoints')">Endpoints</button>
         <button type="button" class="sidebar-tab-btn" id="tabHistoryBtn" onclick="switchSidebarTab('history')">History (<span id="historyCount">0</span>)</button>
@@ -70,7 +70,7 @@
       <div class="sidebar-search-box" id="sidebarSearchSection">
         <div class="search-wrapper">
           <i data-lucide="search" class="icon-14 search-icon"></i>
-          <input type="text" class="search-input" id="endpointSearchInput" placeholder="Filter endpoints... (Ctrl+K)" oninput="filterEndpoints()">
+          <input type="text" class="search-input" id="endpointSearchInput" aria-label="Filter endpoints" placeholder="Filter endpoints... (Ctrl+K)" oninput="filterEndpoints()">
         </div>
         <div class="method-filters">
           <button type="button" class="method-filter-btn active" data-method="ALL" onclick="setMethodFilter('ALL')">ALL</button>
@@ -84,7 +84,7 @@
 
       <!-- Endpoints List -->
       <div class="sidebar-list" id="endpointsList">
-        <div style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 12px;">
+        <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px;">
           Loading OpenAPI specification...
         </div>
       </div>
@@ -100,10 +100,10 @@
       <!-- Request Bar -->
       <div class="request-bar-container">
         <div class="request-meta-header">
-          <div class="endpoint-summary-title">
+          <h1 class="endpoint-summary-title">
             <span id="activeEndpointTag" class="endpoint-tag-pill">API</span>
             <span id="activeEndpointSummary">Select an endpoint</span>
-          </div>
+          </h1>
           <div style="display: flex; gap: 8px;">
             <button type="button" class="btn-action-icon" onclick="copyCurl()" title="Copy as cURL">
               <i data-lucide="copy" class="icon-14"></i>
@@ -135,9 +135,8 @@
             <input type="text" class="url-input" id="requestPathInput" placeholder="/api/v1/..." aria-label="Request path" oninput="onPathInputManual()">
           </div>
           <button type="button" class="btn-send" id="sendBtn" onclick="executeRequest()">
-            <i data-lucide="play" class="icon-14"></i>
             <span>Send</span>
-            <span class="kbd-shortcut" style="color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.15); border: none;">⌘↵</span>
+            <span class="kbd-shortcut">⌘↵</span>
           </button>
         </div>
       </div>
@@ -161,7 +160,7 @@
                 Auth
               </button>
             </div>
-            <div style="font-size: 11px; color: var(--text-faint);">
+            <div style="font-size: 11px; color: var(--text-muted);">
               Credentials: <strong>include</strong>
             </div>
           </div>
@@ -175,14 +174,14 @@
             <table class="key-value-table" id="paramsTable">
               <thead>
                 <tr>
-                  <th style="width: 32px;"></th>
-                  <th style="width: 35%;">Key</th>
-                  <th>Value</th>
-                  <th style="width: 80px;">Type</th>
+                  <th scope="col" style="width: 32px;"></th>
+                  <th scope="col" style="width: 35%;">Key</th>
+                  <th scope="col">Value</th>
+                  <th scope="col" style="width: 80px;">Type</th>
                 </tr>
               </thead>
               <tbody id="paramsTableBody">
-                <tr><td colspan="4" style="color: var(--text-faint); text-align: center; padding: 20px;">No parameters for this endpoint</td></tr>
+                <tr><td colspan="4" style="color: var(--text-subtle); text-align: center; padding: 20px;">No parameters for this endpoint</td></tr>
               </tbody>
             </table>
           </div>
@@ -196,9 +195,9 @@
             <table class="key-value-table" id="headersTable">
               <thead>
                 <tr>
-                  <th style="width: 32px;"></th>
-                  <th style="width: 40%;">Header</th>
-                  <th>Value</th>
+                  <th scope="col" style="width: 32px;"></th>
+                  <th scope="col" style="width: 40%;">Header</th>
+                  <th scope="col">Value</th>
                 </tr>
               </thead>
               <tbody id="headersTableBody">
@@ -223,8 +222,8 @@
                 </button>
               </div>
             </div>
-            <textarea class="editor-body-textarea" id="requestBodyTextarea" placeholder='{\n  "key": "value"\n}'></textarea>
-            <div id="bodySchemaHelp" style="margin-top: 10px; font-size: 11px; color: var(--text-faint);"></div>
+            <textarea class="editor-body-textarea" id="requestBodyTextarea" aria-label="Request JSON body" placeholder='{\n  "key": "value"\n}'></textarea>
+            <div id="bodySchemaHelp" style="margin-top: 10px; font-size: 11px; color: var(--text-muted);"></div>
           </div>
 
           <!-- Tab 4: Auth -->
@@ -237,7 +236,7 @@
               <p style="font-size: 12px; color: var(--text-muted);">Configure how authentication is sent for requests.</p>
 
               <div style="display: flex; flex-direction: column; gap: 6px;">
-                <label for="authTypeSelect" style="font-size: 11px; font-weight: 600; color: var(--text-faint); text-transform: uppercase;">Auth Type</label>
+                <label for="authTypeSelect" style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Auth Type</label>
                 <select id="authTypeSelect" class="kv-input" onchange="onAuthTypeChange()">
                   <option value="inherit">Bearer Token (Environment {{token}})</option>
                   <option value="bearer">Bearer Token (Manual Token)</option>
@@ -247,7 +246,7 @@
               </div>
 
               <div id="bearerTokenGroup" style="display: flex; flex-direction: column; gap: 6px;">
-                <label for="authBearerTokenInput" style="font-size: 11px; font-weight: 600; color: var(--text-faint); text-transform: uppercase;">JWT Token</label>
+                <label for="authBearerTokenInput" style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">JWT Token</label>
                 <input type="text" class="kv-input" id="authBearerTokenInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." oninput="onAuthTokenInput()">
                 <div style="display: flex; gap: 8px; margin-top: 4px;">
                   <button type="button" class="nav-pill" onclick="saveTokenToEnv()">Save to Environment ({{token}})</button>
@@ -269,9 +268,9 @@
         <div class="res-pane">
           <div class="response-status-bar">
             <div class="res-pills-row" id="responsePillsRow">
-              <span class="res-status-pill status-2xx" id="resStatusBadge" style="display: none;">200 OK</span>
-              <span class="res-metric" id="resTimeMetric" style="display: none;">Time: <strong id="resTimeVal">0ms</strong></span>
-              <span class="res-metric" id="resSizeMetric" style="display: none;">Size: <strong id="resSizeVal">0 B</strong></span>
+              <span class="status s2xx" id="resStatusBadge" style="display: none;">200 OK</span>
+              <span class="res-metric" id="resTimeMetric" style="display: none;">Time: <strong id="resTimeVal" class="time fast">0ms</strong></span>
+              <span class="res-metric" id="resSizeMetric" style="display: none;">Size: <strong id="resSizeVal" class="mono">0 B</strong></span>
             </div>
             <div style="display: flex; gap: 6px;" id="responseActionsRow">
               <button type="button" class="nav-pill" id="copyResBtn" onclick="copyResponse()" style="display: none;">
@@ -293,7 +292,7 @@
             <div class="response-empty-state" id="responseEmptyState">
               <i data-lucide="alert-circle" class="icon-48"></i>
               <div>
-                <p style="font-weight: 600; font-size: 14px; color: var(--text-muted); margin-bottom: 4px;">No Response Yet</p>
+                <p style="font-weight: 600; font-size: 14px; color: var(--text); margin-bottom: 4px;">No Response Yet</p>
                 <p style="font-size: 12px;">Click <strong>Send</strong> or press <span class="kbd-shortcut">⌘ + Enter</span> to execute the request.</p>
               </div>
             </div>
@@ -302,7 +301,7 @@
                 <i data-lucide="key-round" class="icon-14"></i>
                 <span>Authentication Token detected in response!</span>
               </span>
-              <button type="button" class="btn-send" style="padding: 4px 10px; font-size: 11px;" onclick="useDetectedToken()">
+              <button type="button" class="btn-send" style="padding: 4px 10px; min-block-size: 28px; font-size: 11px;" onclick="useDetectedToken()">
                 <i data-lucide="check" class="icon-12"></i>
                 <span>Use as Auth Token</span>
               </button>
@@ -311,7 +310,7 @@
             <pre id="responseContentRaw" style="display: none;"></pre>
             <div id="responseContentHeaders" style="display: none;">
               <table class="key-value-table" id="resHeadersTable">
-                <thead><tr><th>Header</th><th>Value</th></tr></thead>
+                <thead><tr><th scope="col">Header</th><th scope="col">Value</th></tr></thead>
                 <tbody id="resHeadersTableBody"></tbody>
               </table>
             </div>
@@ -336,9 +335,9 @@
       <table class="key-value-table" style="margin-bottom: 12px;">
         <thead>
           <tr>
-            <th style="width: 35%;">Variable</th>
-            <th>Value</th>
-            <th style="width: 32px;"></th>
+            <th scope="col" style="width: 35%;">Variable</th>
+            <th scope="col">Value</th>
+            <th scope="col" style="width: 32px;"></th>
           </tr>
         </thead>
         <tbody id="envTableBody">
@@ -362,6 +361,7 @@
     };
   </script>
   <script src="./vendor/lucide.min.js" defer></script>
+  <script src="./vendor/lottie.min.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
