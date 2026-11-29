@@ -1,18 +1,25 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 
 	"github.com/Tectriad/callora"
+	"github.com/Tectriad/callora/internal/diff"
 	"github.com/Tectriad/callora/internal/scanner"
+	"github.com/Tectriad/callora/internal/spec"
 )
 
 const version = "1.0.0"
@@ -48,8 +55,8 @@ Usage:
   callora <command> [flags]
 
 Commands:
-  init      Analyze backend source code, generate callora.json, and optionally bundle index.html
-  serve     Serve the common Callora UI standalone for any callora.json or OpenAPI URL
+  init      Analyze backend source code, generate callora.json + Git model diff, and optionally watch on save
+  serve     Serve the common Callora UI standalone (supports --watch for Ctrl+S auto-regenerate & live reload)
   detect    Detect the backend framework and preview discovered endpoints
   version   Display Callora CLI version
   help      Display help information
@@ -64,10 +71,39 @@ Supported Frameworks (--framework):
 
 Examples:
   callora init
-  callora init --framework spring --ui
+  callora init --watch
+  callora init --framework spring --ui --diff-base main
   callora init --framework go --out docs/callora.json
+  callora serve --watch --port 8085
   callora serve --file docs/callora.json --port 8085
   callora serve --url http://localhost:8080/v3/api-docs --port 8085`)
+}
+
+type initOptions struct {
+	dir        string
+	framework  string
+	out        string
+	title      string
+	apiVersion string
+	baseURL    string
+	bundleUI   string
+	goDocs     string
+	theme      string
+	enableDiff bool
+	diffBase   string
+	watchUI    bool
+}
+
+type initOutput struct {
+	result        *scanner.ScanResult
+	specOutPath   string
+	diffOutPath   string
+	docsGoPath    string
+	bundledUI     bool
+	specBytes     []byte
+	diffBytes     []byte
+	specDiff      *diff.SpecDiff
+	generatedExcl []string
 }
 
 func runInit(args []string) {
@@ -81,102 +117,219 @@ func runInit(args []string) {
 	bundleUI := fs.String("ui", "auto", "Bundle common index.html next to callora.json (auto, true, false)")
 	goDocs := fs.String("go-docs", "auto", "Generate Go docs.go wrapper embedding callora.json (auto, true, false)")
 	theme := fs.String("theme", "", "Initial UI theme when bundling index.html (auto, dark, light)")
+	enableDiff := fs.Bool("diff", true, "Generate Git request-model diff (callora-diff.json) against --diff-base")
+	diffBase := fs.String("diff-base", "HEAD", "Git ref to compare request models against (e.g. HEAD, main)")
+	watch := fs.Bool("watch", false, "Watch project files and auto-regenerate callora.json + Git diff on save")
 	_ = fs.Parse(args)
 
-	fmt.Printf("[callora] Scanning project at %s (framework: %s)...\n", *dir, *framework)
+	opts := initOptions{
+		dir:        *dir,
+		framework:  *framework,
+		out:        *out,
+		title:      *title,
+		apiVersion: *apiVersion,
+		baseURL:    *baseURL,
+		bundleUI:   *bundleUI,
+		goDocs:     *goDocs,
+		theme:      *theme,
+		enableDiff: *enableDiff,
+		diffBase:   *diffBase,
+	}
 
-	res, err := scanner.Scan(scanner.ScanOptions{
-		RootDir:   *dir,
-		Framework: *framework,
-		Title:     *title,
-		Version:   *apiVersion,
-		BaseURL:   *baseURL,
-	})
+	fmt.Printf("[callora] Scanning project at %s (framework: %s)...\n", opts.dir, opts.framework)
+	outRes, err := executeInitOnce(opts, false)
 	if err != nil {
 		log.Fatalf("[error] %v", err)
 	}
 
-	shouldBundleUI := false
-	switch strings.ToLower(strings.TrimSpace(*bundleUI)) {
-	case "true", "1", "yes":
-		shouldBundleUI = true
-	case "false", "0", "no":
-		shouldBundleUI = false
-	default:
-		// Auto-bundle static index.html for non-Go frameworks; Go apps embed via callora Go package.
-		shouldBundleUI = res.DetectedFramework != scanner.FrameworkGo
+	printInitSummary(outRes)
+	printNextSteps(outRes.result, outRes.specOutPath, outRes.docsGoPath, outRes.bundledUI)
+
+	if !*watch {
+		return
 	}
 
-	specOutPath := *out
+	fmt.Printf("\n[watch] Watching %s for changes (Ctrl+S / autosave). Press Ctrl+C to stop.\n", opts.dir)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	watchProjectLoop(ctx, opts.dir, outRes.generatedExcl, func() {
+		fmt.Printf("\n[watch] Change detected at %s — regenerating...\n", time.Now().Format("15:04:05"))
+		nextOut, err := executeInitOnce(opts, false)
+		if err != nil {
+			fmt.Printf("[watch] Regeneration error: %v\n", err)
+			return
+		}
+		printInitSummary(nextOut)
+	})
+}
+
+func executeInitOnce(opts initOptions, watchUI bool) (*initOutput, error) {
+	res, err := scanner.Scan(scanner.ScanOptions{
+		RootDir:   opts.dir,
+		Framework: opts.framework,
+		Title:     opts.title,
+		Version:   opts.apiVersion,
+		BaseURL:   opts.baseURL,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	shouldBundleUI := resolveAutoBool(opts.bundleUI, res.DetectedFramework != scanner.FrameworkGo)
+
+	specOutPath := opts.out
 	if specOutPath == "" {
 		if shouldBundleUI {
-			specOutPath = filepath.Join(*dir, res.DefaultSpecPath)
+			specOutPath = filepath.Join(opts.dir, res.DefaultSpecPath)
 		} else {
-			specOutPath = filepath.Join(*dir, "docs", "callora.json")
+			specOutPath = filepath.Join(opts.dir, "docs", "callora.json")
 		}
 	}
 
-	if err := os.MkdirAll(filepath.Dir(specOutPath), 0755); err != nil {
-		log.Fatalf("[error] Failed to create output directory: %v", err)
+	outDir := filepath.Dir(specOutPath)
+	if err := os.MkdirAll(outDir, 0755); err != nil {
+		return nil, fmt.Errorf("failed to create output directory: %w", err)
 	}
 
 	var specBytes []byte
-	if len(res.RawJSON) > 0 && *title == "" && *apiVersion == "" && *baseURL == "" {
+	if len(res.RawJSON) > 0 && opts.title == "" && opts.apiVersion == "" && opts.baseURL == "" {
 		specBytes = res.RawJSON
 	} else {
 		specBytes, err = res.Spec.ToJSON()
 		if err != nil {
-			log.Fatalf("[error] Failed to serialize spec: %v", err)
+			return nil, fmt.Errorf("failed to serialize spec: %w", err)
 		}
 	}
 
 	if err := os.WriteFile(specOutPath, specBytes, 0644); err != nil {
-		log.Fatalf("[error] Failed to write %s: %v", specOutPath, err)
+		return nil, fmt.Errorf("failed to write %s: %w", specOutPath, err)
 	}
 
-	fmt.Printf("[ok] Detected %s (%s) — scanned %d files, found %d endpoints, %d schemas\n",
-		res.SubFramework, res.DetectedFramework, res.FilesScanned, res.EndpointCount, res.SchemaCount)
-	fmt.Printf("[ok] Generated %s\n", specOutPath)
-
-	shouldWriteGoDocs := false
-	switch strings.ToLower(strings.TrimSpace(*goDocs)) {
-	case "true", "1", "yes":
-		shouldWriteGoDocs = true
-	case "false", "0", "no":
-		shouldWriteGoDocs = false
-	default:
-		shouldWriteGoDocs = res.DetectedFramework == scanner.FrameworkGo
+	var (
+		specDiff    *diff.SpecDiff
+		diffBytes   []byte
+		diffOutPath string
+	)
+	if opts.enableDiff {
+		specDiff = diff.ComputeGitModelDiff(opts.dir, opts.diffBase, res.Spec, func(snapDir string) (*spec.OpenAPISpec, error) {
+			snapRes, err := scanner.Scan(scanner.ScanOptions{
+				RootDir:   snapDir,
+				Framework: opts.framework,
+				Title:     opts.title,
+				Version:   opts.apiVersion,
+				BaseURL:   opts.baseURL,
+			})
+			if err != nil {
+				return nil, err
+			}
+			return snapRes.Spec, nil
+		})
+		if b, err := specDiff.ToJSON(); err == nil {
+			diffBytes = b
+			diffOutPath = filepath.Join(outDir, "callora-diff.json")
+			if err := os.WriteFile(diffOutPath, diffBytes, 0644); err != nil {
+				return nil, fmt.Errorf("failed to write %s: %w", diffOutPath, err)
+			}
+		}
 	}
 
+	shouldWriteGoDocs := resolveAutoBool(opts.goDocs, res.DetectedFramework == scanner.FrameworkGo)
 	var docsGoPath string
 	if shouldWriteGoDocs {
 		docsGoPath, err = writeGoDocsFile(specOutPath)
 		if err != nil {
-			log.Fatalf("[error] Failed to generate docs.go: %v", err)
+			return nil, fmt.Errorf("failed to generate docs.go: %w", err)
 		}
-		fmt.Printf("[ok] Generated %s\n", docsGoPath)
 	}
 
 	if shouldBundleUI {
-		uiDir := filepath.Dir(specOutPath)
 		uiTitle := res.Spec.Info.Title
 		if uiTitle == "" {
 			uiTitle = "Callora | API Studio"
 		} else if !strings.Contains(strings.ToLower(uiTitle), "callora") {
 			uiTitle = uiTitle + " | Callora"
 		}
-		if err := callora.WriteStaticUI(uiDir, callora.Config{
+		if err := callora.WriteStaticUI(outDir, callora.Config{
 			Title:    uiTitle,
 			SpecURL:  "./" + filepath.Base(specOutPath),
+			DiffURL:  "./callora-diff.json",
+			DiffData: diffBytes,
 			BasePath: "/",
-			Theme:    *theme,
+			Theme:    opts.theme,
+			Watch:    watchUI,
 		}); err != nil {
-			log.Fatalf("[error] Failed to bundle Callora UI: %v", err)
+			return nil, fmt.Errorf("failed to bundle Callora UI: %w", err)
 		}
-		fmt.Printf("[ok] Bundled common Callora UI at %s\n", filepath.Join(uiDir, "index.html"))
 	}
 
-	printNextSteps(res, specOutPath, docsGoPath, shouldBundleUI)
+	excl := collectGeneratedExclusions(specOutPath, diffOutPath, docsGoPath, shouldBundleUI, outDir)
+	return &initOutput{
+		result:        res,
+		specOutPath:   specOutPath,
+		diffOutPath:   diffOutPath,
+		docsGoPath:    docsGoPath,
+		bundledUI:     shouldBundleUI,
+		specBytes:     specBytes,
+		diffBytes:     diffBytes,
+		specDiff:      specDiff,
+		generatedExcl: excl,
+	}, nil
+}
+
+func resolveAutoBool(raw string, autoDefault bool) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "true", "1", "yes":
+		return true
+	case "false", "0", "no":
+		return false
+	default:
+		return autoDefault
+	}
+}
+
+func collectGeneratedExclusions(specOutPath, diffOutPath, docsGoPath string, bundledUI bool, outDir string) []string {
+	candidates := []string{specOutPath, diffOutPath, docsGoPath}
+	if bundledUI {
+		candidates = append(candidates,
+			filepath.Join(outDir, "index.html"),
+			filepath.Join(outDir, "styles.css"),
+			filepath.Join(outDir, "app.js"),
+			filepath.Join(outDir, "vendor"),
+			filepath.Join(outDir, "assets"),
+		)
+	}
+	var out []string
+	for _, p := range candidates {
+		if p == "" {
+			continue
+		}
+		if abs, err := filepath.Abs(p); err == nil {
+			out = append(out, abs)
+		}
+	}
+	return out
+}
+
+func printInitSummary(outRes *initOutput) {
+	res := outRes.result
+	fmt.Printf("[ok] Detected %s (%s) — scanned %d files, found %d endpoints, %d schemas\n",
+		res.SubFramework, res.DetectedFramework, res.FilesScanned, res.EndpointCount, res.SchemaCount)
+	fmt.Printf("[ok] Generated %s\n", outRes.specOutPath)
+	if outRes.diffOutPath != "" && outRes.specDiff != nil {
+		if outRes.specDiff.Available {
+			fmt.Printf("[ok] Generated %s (Git %s: %d endpoint model change(s))\n",
+				outRes.diffOutPath, outRes.specDiff.BaseRef, len(outRes.specDiff.Endpoints))
+		} else {
+			fmt.Printf("[info] Git model diff skipped (%s)\n", outRes.specDiff.Message)
+		}
+	}
+	if outRes.docsGoPath != "" {
+		fmt.Printf("[ok] Generated %s\n", outRes.docsGoPath)
+	}
+	if outRes.bundledUI {
+		fmt.Printf("[ok] Bundled common Callora UI at %s\n", filepath.Join(filepath.Dir(outRes.specOutPath), "index.html"))
+	}
 }
 
 func writeGoDocsFile(specOutPath string) (string, error) {
@@ -262,10 +415,20 @@ func runServe(args []string) {
 	port := fs.String("port", "8085", "Port to serve standalone Callora UI")
 	title := fs.String("title", "Callora | API Studio", "Web page title")
 	theme := fs.String("theme", "", "Initial UI theme (auto, dark, light)")
+	dir := fs.String("dir", ".", "Root directory of the backend project (used with --watch and Git diff)")
+	framework := fs.String("framework", "auto", "Backend framework when running with --watch")
+	watch := fs.Bool("watch", false, "Watch source files, auto-regenerate callora.json + Git diff, and live-reload UI")
+	enableDiff := fs.Bool("diff", true, "Serve or compute Git model diff (callora-diff.json)")
+	diffBase := fs.String("diff-base", "HEAD", "Git ref to compare request models against (e.g. HEAD, main)")
 	_ = fs.Parse(args)
 
-	var handler http.Handler
-	sourceLabel := ""
+	var (
+		handler     http.Handler
+		sourceLabel string
+	)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	if *specURL != "" {
 		sourceLabel = *specURL
@@ -287,37 +450,118 @@ func runServe(args []string) {
 				return string(b)
 			},
 		})
+	} else if *watch {
+		opts := initOptions{
+			dir:        *dir,
+			framework:  *framework,
+			out:        *file,
+			title:      *title,
+			bundleUI:   "false",
+			goDocs:     "auto",
+			theme:      *theme,
+			enableDiff: *enableDiff,
+			diffBase:   *diffBase,
+		}
+		if opts.title == "Callora | API Studio" {
+			opts.title = ""
+		}
+
+		initial, err := executeInitOnce(opts, true)
+		if err != nil {
+			log.Fatalf("[error] Initial scan failed: %v", err)
+		}
+		printInitSummary(initial)
+		sourceLabel = initial.specOutPath + " (watch + Git " + *diffBase + ")"
+
+		var mu sync.RWMutex
+		liveSpec := initial.specBytes
+		liveDiff := initial.diffBytes
+		hub := newSSEHub()
+
+		go watchProjectLoop(ctx, *dir, initial.generatedExcl, func() {
+			fmt.Printf("\n[watch] Change detected at %s — regenerating...\n", time.Now().Format("15:04:05"))
+			updated, err := executeInitOnce(opts, true)
+			if err != nil {
+				fmt.Printf("[watch] Regeneration error: %v\n", err)
+				return
+			}
+			mu.Lock()
+			liveSpec = updated.specBytes
+			liveDiff = updated.diffBytes
+			mu.Unlock()
+			printInitSummary(updated)
+			hub.Broadcast(time.Now().UTC().Format(time.RFC3339))
+		})
+
+		handler = callora.HTTPHandler(callora.Config{
+			Title:         *title,
+			BasePath:      "/",
+			Theme:         *theme,
+			Watch:         true,
+			EventsHandler: hub,
+			DocFunc: func() string {
+				mu.RLock()
+				defer mu.RUnlock()
+				return string(liveSpec)
+			},
+			DiffFunc: func() string {
+				mu.RLock()
+				defer mu.RUnlock()
+				if len(liveDiff) == 0 {
+					return `{"available":false,"endpoints":{}}`
+				}
+				return string(liveDiff)
+			},
+		})
 	} else {
 		filePath := *file
 		if filePath == "" {
-			for _, candidate := range []string{
-				filepath.Join("docs", "callora.json"),
-				"callora.json",
-				filepath.Join("src", "main", "resources", "static", "callora", "callora.json"),
-				filepath.Join("public", "callora", "callora.json"),
-				filepath.Join("static", "callora", "callora.json"),
-				filepath.Join("docs", "swagger.json"),
-				"openapi.json",
-			} {
-				if _, err := os.Stat(candidate); err == nil {
-					filePath = candidate
-					break
-				}
-			}
+			filePath = findDefaultSpecFile()
 		}
 		if filePath == "" {
 			log.Fatalf("[error] No spec file found. Run 'callora init' first or pass --file / --url.")
 		}
-		data, err := os.ReadFile(filePath)
+		initialData, err := os.ReadFile(filePath)
 		if err != nil {
 			log.Fatalf("[error] Error reading spec file %s: %v", filePath, err)
 		}
 		sourceLabel = filePath
+		siblingDiffPath := filepath.Join(filepath.Dir(filePath), "callora-diff.json")
+
 		handler = callora.HTTPHandler(callora.Config{
 			Title:    *title,
-			SpecData: data,
+			SpecData: initialData,
 			BasePath: "/",
 			Theme:    *theme,
+			DocFunc: func() string {
+				if b, err := os.ReadFile(filePath); err == nil && len(b) > 0 {
+					return string(b)
+				}
+				return string(initialData)
+			},
+			DiffFunc: func() string {
+				if b, err := os.ReadFile(siblingDiffPath); err == nil && len(b) > 0 {
+					return string(b)
+				}
+				if *enableDiff {
+					if curSpec, err := os.ReadFile(filePath); err == nil {
+						if res, scanErr := scanner.Scan(scanner.ScanOptions{RootDir: *dir, Framework: *framework}); scanErr == nil {
+							_ = curSpec
+							d := diff.ComputeGitModelDiff(*dir, *diffBase, res.Spec, func(snapDir string) (*spec.OpenAPISpec, error) {
+								r, err := scanner.Scan(scanner.ScanOptions{RootDir: snapDir, Framework: *framework})
+								if err != nil {
+									return nil, err
+								}
+								return r.Spec, nil
+							})
+							if b, err := d.ToJSON(); err == nil {
+								return string(b)
+							}
+						}
+					}
+				}
+				return `{"available":false,"endpoints":{}}`
+			},
 		})
 	}
 
@@ -326,13 +570,193 @@ func runServe(args []string) {
 
 	cleanPort := strings.TrimPrefix(*port, ":")
 	addr := ":" + cleanPort
+	srv := &http.Server{Addr: addr, Handler: mux}
+
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shutdownCtx)
+	}()
+
 	fmt.Printf("\nCallora API Studio running at: http://localhost:%s/\n", cleanPort)
 	fmt.Printf("Serving specification from   : %s\n", sourceLabel)
 	fmt.Println("Press Ctrl+C to stop.")
 
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("Server error: %v", err)
 	}
+}
+
+func findDefaultSpecFile() string {
+	for _, candidate := range []string{
+		filepath.Join("docs", "callora.json"),
+		"callora.json",
+		filepath.Join("src", "main", "resources", "static", "callora", "callora.json"),
+		filepath.Join("public", "callora", "callora.json"),
+		filepath.Join("static", "callora", "callora.json"),
+		filepath.Join("docs", "swagger.json"),
+		"openapi.json",
+	} {
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+	return ""
+}
+
+// sseHub broadcasts spec-updated events to connected Studio UI clients.
+type sseHub struct {
+	mu      sync.Mutex
+	clients map[chan string]struct{}
+}
+
+func newSSEHub() *sseHub {
+	return &sseHub{clients: make(map[chan string]struct{})}
+}
+
+func (h *sseHub) Broadcast(payload string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for ch := range h.clients {
+		select {
+		case ch <- payload:
+		default:
+		}
+	}
+}
+
+func (h *sseHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+
+	ch := make(chan string, 4)
+	h.mu.Lock()
+	h.clients[ch] = struct{}{}
+	h.mu.Unlock()
+	defer func() {
+		h.mu.Lock()
+		delete(h.clients, ch)
+		h.mu.Unlock()
+	}()
+
+	_, _ = fmt.Fprint(w, ": connected\n\n")
+	flusher.Flush()
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case msg := <-ch:
+			_, _ = fmt.Fprintf(w, "event: spec-updated\ndata: %s\n\n", msg)
+			flusher.Flush()
+		}
+	}
+}
+
+func watchProjectLoop(ctx context.Context, rootDir string, excludePaths []string, onChange func()) {
+	snapshot := collectSourceSnapshot(rootDir, excludePaths)
+	ticker := time.NewTicker(350 * time.Millisecond)
+	defer ticker.Stop()
+
+	var pending bool
+	var lastChange time.Time
+	const debounce = 250 * time.Millisecond
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			current := collectSourceSnapshot(rootDir, excludePaths)
+			if !snapshotsEqual(snapshot, current) {
+				snapshot = current
+				pending = true
+				lastChange = time.Now()
+				continue
+			}
+			if pending && time.Since(lastChange) >= debounce {
+				pending = false
+				onChange()
+			}
+		}
+	}
+}
+
+func collectSourceSnapshot(rootDir string, excludePaths []string) map[string]string {
+	state := make(map[string]string)
+	absRoot, err := filepath.Abs(rootDir)
+	if err != nil {
+		absRoot = rootDir
+	}
+
+	isExcluded := func(absPath string) bool {
+		for _, ex := range excludePaths {
+			if absPath == ex || strings.HasPrefix(absPath, ex+string(filepath.Separator)) {
+				return true
+			}
+		}
+		return false
+	}
+
+	_ = filepath.WalkDir(absRoot, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if isExcluded(path) {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		name := d.Name()
+		if d.IsDir() {
+			switch name {
+			case ".git", "node_modules", "dist", "target", "build", "vendor", ".idea", ".vscode", ".next":
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !isWatchedSourceFile(name) {
+			return nil
+		}
+		if info, err := d.Info(); err == nil {
+			state[path] = fmt.Sprintf("%d:%d", info.Size(), info.ModTime().UnixNano())
+		}
+		return nil
+	})
+	return state
+}
+
+func isWatchedSourceFile(name string) bool {
+	if name == "go.mod" || name == "pom.xml" || name == "build.gradle" || name == "build.gradle.kts" || name == "package.json" || name == "pyproject.toml" || name == "requirements.txt" {
+		return true
+	}
+	ext := strings.ToLower(filepath.Ext(name))
+	switch ext {
+	case ".go", ".java", ".kt", ".kts", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".yaml", ".yml", ".json":
+		return true
+	default:
+		return false
+	}
+}
+
+func snapshotsEqual(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return true
 }
 
 func printNextSteps(res *scanner.ScanResult, specOutPath, docsGoPath string, bundledUI bool) {
@@ -347,7 +771,7 @@ func printNextSteps(res *scanner.ScanResult, specOutPath, docsGoPath string, bun
 		} else {
 			fmt.Println(`       callora.Register(r, "/callora", callora.Config{Title: "` + res.Spec.Info.Title + `"})`)
 		}
-		fmt.Printf("  2. Or preview standalone:\n       callora serve --file %s\n", specOutPath)
+		fmt.Printf("  2. Or preview standalone (live reload + Git diff):\n       callora serve --watch --file %s\n", specOutPath)
 	case scanner.FrameworkSpring:
 		if bundledUI {
 			serverURL := "http://localhost:8080"
@@ -357,20 +781,20 @@ func printNextSteps(res *scanner.ScanResult, specOutPath, docsGoPath string, bun
 			fmt.Println("  1. Start your Spring Boot app and open:")
 			fmt.Printf("       %s/callora/index.html\n", serverURL)
 		}
-		fmt.Printf("  2. Or preview standalone:\n       callora serve --file %s\n", specOutPath)
+		fmt.Printf("  2. Or preview standalone (live reload + Git diff):\n       callora serve --watch --file %s\n", specOutPath)
 	case scanner.FrameworkNode:
 		if bundledUI {
 			fmt.Println("  1. Serve the static folder in Express/NestJS:")
 			fmt.Println(`       app.use('/callora', express.static('public/callora'))`)
 		}
-		fmt.Printf("  2. Or preview standalone:\n       callora serve --file %s\n", specOutPath)
+		fmt.Printf("  2. Or preview standalone (live reload + Git diff):\n       callora serve --watch --file %s\n", specOutPath)
 	case scanner.FrameworkPython:
 		if bundledUI {
 			fmt.Println("  1. Mount the static folder in FastAPI/Flask:")
 			fmt.Println(`       app.mount("/callora", StaticFiles(directory="static/callora", html=True), name="callora")`)
 		}
-		fmt.Printf("  2. Or preview standalone:\n       callora serve --file %s\n", specOutPath)
+		fmt.Printf("  2. Or preview standalone (live reload + Git diff):\n       callora serve --watch --file %s\n", specOutPath)
 	default:
-		fmt.Printf("  Preview standalone:\n       callora serve --file %s\n", specOutPath)
+		fmt.Printf("  Preview standalone:\n       callora serve --watch --file %s\n", specOutPath)
 	}
 }

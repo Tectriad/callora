@@ -169,6 +169,7 @@ func TestCalloraHTTPHandlerAndRenderHTML(t *testing.T) {
 		{"/callora/app.js", "application/javascript"},
 		{"/callora/vendor/lucide.min.js", "application/javascript"},
 		{"/callora/assets/logo.png", "image/png"},
+		{"/callora/callora-diff.json", "application/json"},
 	} {
 		assetReq, _ := http.NewRequest("GET", tc.path, nil)
 		assetW := httptest.NewRecorder()
@@ -186,12 +187,18 @@ func TestCalloraHTTPHandlerAndRenderHTML(t *testing.T) {
 		t.Errorf("expected Send button to have no play icon")
 	}
 
-	// Verify WriteStaticUI writes all split assets including PNG logo
+	// Verify WriteStaticUI writes all split assets including PNG logo and callora-diff.json
 	outDir := t.TempDir()
-	if err := callora.WriteStaticUI(outDir, callora.Config{Title: "Split UI", SpecURL: "./callora.json"}); err != nil {
+	if err := callora.WriteStaticUI(outDir, callora.Config{
+		Title:    "Split UI",
+		SpecURL:  "./callora.json",
+		DiffURL:  "./callora-diff.json",
+		DiffData: []byte(`{"available":true,"endpoints":{}}`),
+		Watch:    true,
+	}); err != nil {
 		t.Fatalf("WriteStaticUI failed: %v", err)
 	}
-	for _, rel := range []string{"index.html", "styles.css", "app.js", "vendor/lucide.min.js", "assets/logo.png"} {
+	for _, rel := range []string{"index.html", "styles.css", "app.js", "vendor/lucide.min.js", "assets/logo.png", "callora-diff.json"} {
 		if _, err := os.Stat(filepath.Join(outDir, rel)); err != nil {
 			t.Errorf("expected %s to be written by WriteStaticUI: %v", rel, err)
 		}

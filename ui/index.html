@@ -42,8 +42,14 @@
         </span>
       </button>
 
+      <!-- Watch Status (shown when --watch is active) -->
+      <span class="nav-pill watch-pill" id="watchStatusPill" style="display: none;" title="Auto-updating on save (Ctrl+S)">
+        <span class="indicator-dot watch-dot"></span>
+        <span id="watchStatusLabel">Live Watch</span>
+      </span>
+
       <!-- Spec Reload -->
-      <button type="button" class="nav-pill" onclick="loadSpec()" title="Reload OpenAPI Spec">
+      <button type="button" class="nav-pill" onclick="loadSpec(true)" title="Reload OpenAPI Spec">
         <i data-lucide="refresh-cw" class="icon-12"></i>
         <span>Reload Spec</span>
       </button>
@@ -210,8 +216,15 @@
           <!-- Tab 3: Body -->
           <div class="tab-content-area" id="reqAreaBody" style="display: none;">
             <div class="editor-toolbar">
-              <div style="display: flex; gap: 6px;">
-                <span class="nav-pill active" style="font-size: 11px;">JSON</span>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <button type="button" id="bodyViewEditorBtn" class="nav-pill active" style="font-size: 11px;" onclick="switchBodyView('editor')">
+                  JSON
+                </button>
+                <button type="button" id="bodyViewDiffBtn" class="nav-pill" style="font-size: 11px; display: none;" onclick="switchBodyView('diff')" title="Preview Old vs New JSON model from Git">
+                  <i data-lucide="git-compare" class="icon-12"></i>
+                  <span>Git Model Diff</span>
+                  <span id="bodyDiffCountBadge" class="diff-count-badge"></span>
+                </button>
               </div>
               <div style="display: flex; gap: 8px;">
                 <button type="button" class="nav-pill" onclick="generateMockBody()" title="Generate sample payload from OpenAPI schema">
@@ -224,6 +237,7 @@
               </div>
             </div>
             <textarea class="editor-body-textarea" id="requestBodyTextarea" aria-label="Request JSON body" placeholder='{\n  "key": "value"\n}'></textarea>
+            <div id="bodyDiffContainer" class="body-diff-panel" style="display: none;"></div>
             <div id="bodySchemaHelp" style="margin-top: 10px; font-size: 11px; color: var(--text-muted);"></div>
           </div>
 
@@ -357,8 +371,10 @@
     window.CALLORA_CONFIG = {
       title: "[[.Title]]",
       specUrl: "[[.SpecURL]]",
+      diffUrl: "[[.DiffURL]]",
       basePath: "[[.BasePath]]",
-      theme: "[[.Theme]]"
+      theme: "[[.Theme]]",
+      watch: "[[.Watch]]"
     };
   </script>
   <script src="./vendor/lucide.min.js" defer></script>

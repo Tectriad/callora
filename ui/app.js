@@ -7,8 +7,10 @@
   const CALLORA_CONFIG = {
     title: !RAW_CONFIG.title || RAW_CONFIG.title.startsWith(UNRENDERED_PREFIX) ? "Callora | API Studio" : RAW_CONFIG.title,
     specUrl: !RAW_CONFIG.specUrl || RAW_CONFIG.specUrl.startsWith(UNRENDERED_PREFIX) ? "./callora.json" : RAW_CONFIG.specUrl,
+    diffUrl: !RAW_CONFIG.diffUrl || RAW_CONFIG.diffUrl.startsWith(UNRENDERED_PREFIX) ? "./callora-diff.json" : RAW_CONFIG.diffUrl,
     basePath: !RAW_CONFIG.basePath || RAW_CONFIG.basePath.startsWith(UNRENDERED_PREFIX) ? "/" : RAW_CONFIG.basePath,
-    theme: !RAW_CONFIG.theme || RAW_CONFIG.theme.startsWith(UNRENDERED_PREFIX) ? "" : RAW_CONFIG.theme
+    theme: !RAW_CONFIG.theme || RAW_CONFIG.theme.startsWith(UNRENDERED_PREFIX) ? "" : RAW_CONFIG.theme,
+    watch: String(RAW_CONFIG.watch) === "true"
   };
 
   if (RAW_CONFIG.title && RAW_CONFIG.title.startsWith(UNRENDERED_PREFIX)) {
@@ -17,10 +19,13 @@
 
   // State
   let openApiSpec = null;
+  let calloraDiff = null;
   let selectedEndpoint = null;
   let currentMethodFilter = "ALL";
+  let currentBodyView = "editor";
   let requestHistory = [];
   let detectedTokenInLastResponse = null;
+  let watchEventSource = null;
 
   // Environment & Storage
   let envVariables = {
@@ -57,8 +62,36 @@
     loadSavedHistory();
     initKeyboardShortcuts();
     initDialogLightDismissFallback();
+    initWatchStream();
     refreshIcons();
     loadSpec();
+  }
+
+  function initWatchStream() {
+    if (!CALLORA_CONFIG.watch || typeof window.EventSource !== "function") return;
+    const pill = document.getElementById("watchStatusPill");
+    const label = document.getElementById("watchStatusLabel");
+    if (pill) pill.style.display = "inline-flex";
+
+    const basePath = window.location.pathname.replace(/\/index\.html$/, "").replace(/\/+$/, "");
+    const eventsUrl = basePath ? basePath + "/events" : "./events";
+
+    try {
+      watchEventSource = new window.EventSource(eventsUrl);
+      watchEventSource.addEventListener("spec-updated", () => {
+        loadSpec(true);
+        if (pill && label) {
+          pill.classList.add("updated");
+          label.textContent = "Updated";
+          setTimeout(() => {
+            pill.classList.remove("updated");
+            label.textContent = "Live Watch";
+          }, 2200);
+        }
+      });
+    } catch {
+      // Ignore EventSource errors in static/restricted environments
+    }
   }
 
   if (document.readyState === "loading") {
@@ -171,10 +204,16 @@
   }
 
   // Spec Loader
-  async function loadSpec() {
+  async function loadSpec(preserveSelection = false) {
+    const prevSelection = preserveSelection && selectedEndpoint
+      ? { method: selectedEndpoint.method, path: selectedEndpoint.path }
+      : null;
+
     const listEl = document.getElementById("endpointsList");
-    listEl.innerHTML =
-      '<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px;">Loading API specification...</div>';
+    if (!preserveSelection) {
+      listEl.innerHTML =
+        '<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px;">Loading API specification...</div>';
+    }
 
     const basePath = window.location.pathname.replace(/\/index\.html$/, "").replace(/\/+$/, "");
     const candidateUrls = [
@@ -192,11 +231,13 @@
     let lastError = null;
     for (const url of candidateUrls) {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { cache: "no-store" });
         if (res.ok) {
           openApiSpec = await res.json();
+          await loadModelDiff();
           applySpecMetadata(openApiSpec);
-          renderEndpointsTree();
+          renderEndpointsTree(prevSelection);
+          refreshIcons();
           return;
         }
       } catch (err) {
@@ -211,6 +252,37 @@
         <button type="button" class="nav-pill" style="margin: 8px auto;" onclick="loadSpec()">Retry</button>
       </div>
     `;
+  }
+
+  async function loadModelDiff() {
+    const basePath = window.location.pathname.replace(/\/index\.html$/, "").replace(/\/+$/, "");
+    const candidates = [
+      CALLORA_CONFIG.diffUrl,
+      basePath ? basePath + "/callora-diff.json" : "",
+      "./callora-diff.json"
+    ].filter((u, idx, arr) => u && arr.indexOf(u) === idx);
+
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.ok) {
+          const parsed = await res.json();
+          if (parsed && typeof parsed === "object" && parsed.endpoints) {
+            calloraDiff = parsed;
+            return;
+          }
+        }
+      } catch {
+        // Optional diff file may not exist in standalone static deployments
+      }
+    }
+    calloraDiff = null;
+  }
+
+  function getEndpointDiff(ep) {
+    if (!ep || !calloraDiff || !calloraDiff.available || !calloraDiff.endpoints) return null;
+    const key = `${ep.method.toUpperCase()} ${ep.path}`;
+    return calloraDiff.endpoints[key] || null;
   }
 
   function applySpecMetadata(spec) {
@@ -244,7 +316,7 @@
   }
 
   // Render Endpoints Tree
-  function renderEndpointsTree() {
+  function renderEndpointsTree(preserveTarget = null) {
     if (!openApiSpec || !openApiSpec.paths) return;
     const listEl = document.getElementById("endpointsList");
     listEl.innerHTML = "";
@@ -275,6 +347,8 @@
     }
 
     let firstEndpoint = null;
+    let matchedEndpoint = null;
+    let matchedEl = null;
 
     for (const [tag, endpoints] of Object.entries(tagGroups)) {
       const groupEl = document.createElement("div");
@@ -302,22 +376,33 @@
         itemEl.setAttribute("data-path", ep.path);
         itemEl.setAttribute("data-search", `${ep.method} ${ep.path} ${ep.summary}`.toLowerCase());
 
+        const epDiff = getEndpointDiff(ep);
+        const diffPill = epDiff ? `<span class="sidebar-diff-dot" title="Model changed vs Git ${escapeHtml(calloraDiff?.baseRef || "HEAD")}">Δ</span>` : "";
+
         itemEl.innerHTML = `
           <span class="method ${mLower}">${ep.method}</span>
-          <span class="endpoint-path" title="${ep.summary}">${ep.path}</span>
+          <span class="endpoint-path" title="${escapeHtml(ep.summary)}">${escapeHtml(ep.path)}</span>
+          ${diffPill}
         `;
 
         itemEl.onclick = () => selectEndpoint(ep, itemEl);
         itemsContainer.appendChild(itemEl);
+
+        if (preserveTarget && ep.method === preserveTarget.method && ep.path === preserveTarget.path && !matchedEndpoint) {
+          matchedEndpoint = ep;
+          matchedEl = itemEl;
+        }
       });
 
       groupEl.appendChild(itemsContainer);
       listEl.appendChild(groupEl);
     }
 
-    if (firstEndpoint) {
+    if (matchedEndpoint && matchedEl) {
+      selectEndpoint(matchedEndpoint, matchedEl, true);
+    } else if (firstEndpoint) {
       const firstEl = listEl.querySelector(".sidebar-item");
-      if (firstEl) selectEndpoint(firstEndpoint, firstEl);
+      if (firstEl) selectEndpoint(firstEndpoint, firstEl, false);
     } else {
       listEl.innerHTML =
         '<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px;">No endpoints found in specification</div>';
@@ -327,10 +412,10 @@
   function resetActiveRequest() {
     if (!selectedEndpoint) return;
     const activeEl = document.querySelector(".sidebar-item.selected");
-    selectEndpoint(selectedEndpoint, activeEl);
+    selectEndpoint(selectedEndpoint, activeEl, false);
   }
 
-  function selectEndpoint(ep, itemEl) {
+  function selectEndpoint(ep, itemEl, keepCurrentTab = false) {
     selectedEndpoint = ep;
     document.querySelectorAll(".sidebar-item").forEach((el) => el.classList.remove("selected"));
     if (itemEl) itemEl.classList.add("selected");
@@ -347,16 +432,18 @@
 
     renderParams(ep);
     renderHeaders(ep);
-    renderBody(ep);
-    clearResponse();
+    renderBody(ep, keepCurrentTab);
+    if (!keepCurrentTab) {
+      clearResponse();
 
-    // Auto-select Body tab for write endpoints that have a request body schema and no URL params
-    const hasBodySchema = Boolean(extractBodySchema(ep));
-    const hasParams = document.querySelectorAll("#paramsTableBody tr.param-row").length > 0;
-    if (hasBodySchema && !hasParams && ep.method !== "GET" && ep.method !== "DELETE" && ep.method !== "HEAD") {
-      switchReqTab("body");
-    } else {
-      switchReqTab("params");
+      // Auto-select Body tab for write endpoints that have a request body schema and no URL params
+      const hasBodySchema = Boolean(extractBodySchema(ep));
+      const hasParams = document.querySelectorAll("#paramsTableBody tr.param-row").length > 0;
+      if (hasBodySchema && !hasParams && ep.method !== "GET" && ep.method !== "DELETE" && ep.method !== "HEAD") {
+        switchReqTab("body");
+      } else {
+        switchReqTab("params");
+      }
     }
   }
 
@@ -579,11 +666,32 @@
     return null;
   }
 
-  function renderBody(ep) {
+  function renderBody(ep, preserveView = false) {
     const textarea = document.getElementById("requestBodyTextarea");
     const help = document.getElementById("bodySchemaHelp");
+    const diffBtn = document.getElementById("bodyViewDiffBtn");
+    const diffBadge = document.getElementById("bodyDiffCountBadge");
 
     const schema = extractBodySchema(ep);
+    const epDiff = getEndpointDiff(ep);
+
+    if (diffBtn && diffBadge) {
+      if (epDiff) {
+        const changeCount = Array.isArray(epDiff.changes) ? epDiff.changes.length : 0;
+        diffBtn.style.display = "inline-flex";
+        diffBadge.textContent = changeCount > 0 ? `${changeCount}` : epDiff.status;
+      } else {
+        diffBtn.style.display = "none";
+      }
+    }
+
+    renderBodyDiffPanel(epDiff);
+    if (!preserveView || !epDiff) {
+      switchBodyView("editor");
+    } else {
+      switchBodyView(currentBodyView);
+    }
+
     if (!schema && (ep.method === "GET" || ep.method === "DELETE" || ep.method === "HEAD")) {
       textarea.value = "";
       help.textContent = "This method typically does not include a request body.";
@@ -592,12 +700,123 @@
 
     if (schema) {
       const schemaName = schema.$ref ? schema.$ref.split("/").pop() : schema.type || "inline";
-      help.innerHTML = `Schema: <code>${schemaName}</code>`;
+      help.innerHTML = `Schema: <code>${escapeHtml(schemaName)}</code>`;
       generateMockBody();
     } else {
       textarea.value = "{}";
       help.textContent = "No schema specified for request body.";
     }
+  }
+
+  function switchBodyView(mode) {
+    const textarea = document.getElementById("requestBodyTextarea");
+    const diffContainer = document.getElementById("bodyDiffContainer");
+    const editorBtn = document.getElementById("bodyViewEditorBtn");
+    const diffBtn = document.getElementById("bodyViewDiffBtn");
+
+    const showDiff = mode === "diff" && Boolean(getEndpointDiff(selectedEndpoint));
+    currentBodyView = showDiff ? "diff" : "editor";
+
+    if (textarea) textarea.style.display = showDiff ? "none" : "block";
+    if (diffContainer) diffContainer.style.display = showDiff ? "flex" : "none";
+    if (editorBtn) editorBtn.classList.toggle("active", !showDiff);
+    if (diffBtn) diffBtn.classList.toggle("active", showDiff);
+  }
+
+  function applyNewDiffModelToBody() {
+    const epDiff = getEndpointDiff(selectedEndpoint);
+    if (!epDiff || epDiff.newModel === undefined) return;
+    const textarea = document.getElementById("requestBodyTextarea");
+    if (textarea) {
+      textarea.value = JSON.stringify(epDiff.newModel, null, 2);
+    }
+    switchBodyView("editor");
+  }
+
+  function renderBodyDiffPanel(epDiff) {
+    const container = document.getElementById("bodyDiffContainer");
+    if (!container) return;
+    if (!epDiff) {
+      container.innerHTML = "";
+      return;
+    }
+
+    const baseRef = calloraDiff?.baseRef || "HEAD";
+    const changes = Array.isArray(epDiff.changes) ? epDiff.changes : [];
+    const oldPretty = epDiff.oldModel !== undefined
+      ? JSON.stringify(epDiff.oldModel, null, 2)
+      : `// Not present in ${baseRef} (${epDiff.status})`;
+    const newPretty = epDiff.newModel !== undefined
+      ? JSON.stringify(epDiff.newModel, null, 2)
+      : `// Removed from working tree`;
+
+    const oldKeys = new Set(changes.filter((c) => c.kind === "removed" || c.kind === "changed").map((c) => leafFieldName(c.path)));
+    const newKeys = new Set(changes.filter((c) => c.kind === "added" || c.kind === "changed").map((c) => leafFieldName(c.path)));
+    const changedKeys = new Set(changes.filter((c) => c.kind === "changed").map((c) => leafFieldName(c.path)));
+
+    const chipsHtml = changes.map((c) => {
+      const sym = c.kind === "added" ? "+" : c.kind === "removed" ? "-" : "~";
+      const typeLabel = c.kind === "added"
+        ? c.newType
+        : c.kind === "removed"
+          ? c.oldType
+          : `${c.oldType} → ${c.newType}`;
+      return `<span class="diff-field-chip ${escapeHtml(c.kind)}">${sym} ${escapeHtml(c.path)}${typeLabel ? `: ${escapeHtml(typeLabel)}` : ""}</span>`;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="body-diff-summary">
+        <div class="body-diff-meta">
+          <strong>Git Model Diff (${escapeHtml(baseRef)} → Working Tree)</strong>
+          <span>·</span>
+          <span>Status: <code>${escapeHtml(epDiff.status)}</code></span>
+          ${epDiff.schema ? `<span>· Schema: <code>${escapeHtml(epDiff.schema)}</code></span>` : ""}
+        </div>
+        ${epDiff.newModel !== undefined ? '<button type="button" class="nav-pill" onclick="applyNewDiffModelToBody()">Use New JSON</button>' : ""}
+      </div>
+      ${chipsHtml ? `<div class="body-diff-changes">${chipsHtml}</div>` : ""}
+      <div class="body-diff-columns">
+        <div class="body-diff-col">
+          <div class="body-diff-col-head">
+            <span>Old JSON (${escapeHtml(baseRef)})</span>
+            ${epDiff.oldSchema ? `<code>${escapeHtml(epDiff.oldSchema)}</code>` : ""}
+          </div>
+          <pre class="body-diff-pre">${formatDiffJsonLines(oldPretty, oldKeys, changedKeys, "removed")}</pre>
+        </div>
+        <div class="body-diff-col">
+          <div class="body-diff-col-head">
+            <span>New JSON (Current)</span>
+            ${epDiff.schema ? `<code>${escapeHtml(epDiff.schema)}</code>` : ""}
+          </div>
+          <pre class="body-diff-pre">${formatDiffJsonLines(newPretty, newKeys, changedKeys, "added")}</pre>
+        </div>
+      </div>
+    `;
+  }
+
+  function leafFieldName(path) {
+    if (!path) return "";
+    const parts = path.split(".");
+    return parts[parts.length - 1].replace(/\[\]$/, "");
+  }
+
+  function formatDiffJsonLines(prettyText, highlightKeys, changedKeys, defaultKind) {
+    return prettyText.split("\n").map((line) => {
+      const m = line.match(/^\s*"([^"]+)":/);
+      if (m && highlightKeys.has(m[1])) {
+        const cls = changedKeys.has(m[1]) ? "changed" : defaultKind;
+        return `<span class="diff-line ${cls}">${escapeHtml(line)}</span>`;
+      }
+      return `<span class="diff-line">${escapeHtml(line)}</span>`;
+    }).join("");
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function generateMockBody() {
@@ -1153,6 +1372,10 @@
         e.preventDefault();
         document.getElementById("endpointSearchInput").focus();
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        loadSpec(true);
+      }
     });
   }
 
@@ -1215,6 +1438,8 @@
     addCustomHeader,
     generateMockBody,
     formatRequestBodyJSON,
+    switchBodyView,
+    applyNewDiffModelToBody,
     onAuthTypeChange,
     onAuthTokenInput,
     saveTokenToEnv,

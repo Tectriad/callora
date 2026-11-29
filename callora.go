@@ -24,14 +24,24 @@ type Config struct {
 	Title string `json:"title"`
 	// SpecURL is the URL where Callora/OpenAPI JSON can be fetched (default: "/callora/callora.json").
 	SpecURL string `json:"specUrl"`
+	// DiffURL is the URL where Git model diff JSON can be fetched (default: "/callora/callora-diff.json").
+	DiffURL string `json:"diffUrl"`
 	// BasePath is the route mount path (default: "/callora").
 	BasePath string `json:"basePath"`
 	// SpecData allows embedding raw Callora/OpenAPI JSON spec directly.
 	SpecData []byte `json:"-"`
 	// DocFunc allows passing a generator function for the spec (e.g. docs.ReadDoc).
 	DocFunc func() string `json:"-"`
+	// DiffData allows embedding precomputed Git model diff JSON directly.
+	DiffData []byte `json:"-"`
+	// DiffFunc dynamically computes or reads Git model diff JSON.
+	DiffFunc func() string `json:"-"`
 	// Theme can be "dark" or "light" (default: "dark").
 	Theme string `json:"theme"`
+	// Watch enables live SSE spec updates in the UI when served with `callora serve --watch`.
+	Watch bool `json:"watch"`
+	// EventsHandler serves Server-Sent Events (SSE) notifications when Watch is enabled.
+	EventsHandler http.Handler `json:"-"`
 }
 
 // Option configures Callora.
@@ -72,10 +82,46 @@ func WithTheme(theme string) Option {
 	}
 }
 
+// WithDiffURL sets the URL for fetching Git model diff JSON.
+func WithDiffURL(diffURL string) Option {
+	return func(c *Config) {
+		c.DiffURL = diffURL
+	}
+}
+
+// WithDiffData embeds raw Git model diff JSON directly.
+func WithDiffData(data []byte) Option {
+	return func(c *Config) {
+		c.DiffData = data
+	}
+}
+
+// WithDiffFunc sets a dynamic provider for Git model diff JSON.
+func WithDiffFunc(diffFunc func() string) Option {
+	return func(c *Config) {
+		c.DiffFunc = diffFunc
+	}
+}
+
+// WithWatch enables live SSE reload mode in the rendered UI.
+func WithWatch(watch bool) Option {
+	return func(c *Config) {
+		c.Watch = watch
+	}
+}
+
+// WithEventsHandler sets the HTTP handler for the SSE `/events` endpoint.
+func WithEventsHandler(h http.Handler) Option {
+	return func(c *Config) {
+		c.EventsHandler = h
+	}
+}
+
 func defaultConfig() Config {
 	return Config{
 		Title:    "Callora | API Studio",
 		SpecURL:  "/callora/callora.json",
+		DiffURL:  "/callora/callora-diff.json",
 		BasePath: "/callora",
 		Theme:    "",
 	}
@@ -92,12 +138,19 @@ func normalizeConfig(cfg Config) Config {
 	if cfg.DocFunc != nil && len(cfg.SpecData) == 0 {
 		cfg.SpecData = []byte(cfg.DocFunc())
 	}
+	base := strings.TrimRight(cfg.BasePath, "/")
 	if cfg.SpecURL == "" {
-		base := strings.TrimRight(cfg.BasePath, "/")
 		if base == "" {
 			cfg.SpecURL = "/callora.json"
 		} else {
 			cfg.SpecURL = base + "/callora.json"
+		}
+	}
+	if cfg.DiffURL == "" {
+		if base == "" {
+			cfg.DiffURL = "/callora-diff.json"
+		} else {
+			cfg.DiffURL = base + "/callora-diff.json"
 		}
 	}
 	return cfg
@@ -154,6 +207,14 @@ func WriteStaticUI(targetDir string, cfg Config) error {
 	if err := os.WriteFile(filepath.Join(targetDir, "assets", "logo.png"), logoData, 0644); err != nil {
 		return err
 	}
+	if cfg.DiffFunc != nil && len(cfg.DiffData) == 0 {
+		cfg.DiffData = []byte(cfg.DiffFunc())
+	}
+	if len(cfg.DiffData) > 0 {
+		if err := os.WriteFile(filepath.Join(targetDir, "callora-diff.json"), cfg.DiffData, 0644); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -162,6 +223,14 @@ func isSpecRequest(reqPath string) bool {
 		strings.HasSuffix(reqPath, "/spec.json") ||
 		strings.HasSuffix(reqPath, "/doc.json") ||
 		strings.HasSuffix(reqPath, "/openapi.json")
+}
+
+func isDiffRequest(reqPath string) bool {
+	return strings.HasSuffix(reqPath, "/callora-diff.json")
+}
+
+func isEventsRequest(reqPath string) bool {
+	return strings.HasSuffix(reqPath, "/events")
 }
 
 func tryServeStaticAsset(reqPath string) (string, []byte, bool) {
@@ -184,13 +253,13 @@ func tryServeStaticAsset(reqPath string) (string, []byte, bool) {
 }
 
 func resolveSpecData(cfg Config) []byte {
-	if len(cfg.SpecData) > 0 {
-		return cfg.SpecData
-	}
 	if cfg.DocFunc != nil {
 		if data := []byte(cfg.DocFunc()); len(data) > 0 {
 			return data
 		}
+	}
+	if len(cfg.SpecData) > 0 {
+		return cfg.SpecData
 	}
 	candidates := []string{
 		"docs/callora.json",
@@ -207,6 +276,30 @@ func resolveSpecData(cfg Config) []byte {
 	return nil
 }
 
+func resolveDiffData(cfg Config) []byte {
+	if cfg.DiffFunc != nil {
+		if data := []byte(cfg.DiffFunc()); len(data) > 0 {
+			return data
+		}
+	}
+	if len(cfg.DiffData) > 0 {
+		return cfg.DiffData
+	}
+	candidates := []string{
+		"docs/callora-diff.json",
+		"callora-diff.json",
+		"src/main/resources/static/callora/callora-diff.json",
+		"public/callora/callora-diff.json",
+		"static/callora/callora-diff.json",
+	}
+	for _, path := range candidates {
+		if content, err := os.ReadFile(path); err == nil {
+			return content
+		}
+	}
+	return []byte(`{"available":false,"endpoints":{}}`)
+}
+
 // Handler returns a Gin HandlerFunc for serving the Callora UI, static assets, and spec JSON.
 func Handler(opts ...Option) gin.HandlerFunc {
 	cfg := defaultConfig()
@@ -220,12 +313,28 @@ func Handler(opts ...Option) gin.HandlerFunc {
 
 		if isSpecRequest(reqPath) {
 			if specData := resolveSpecData(cfg); len(specData) > 0 {
+				c.Header("Cache-Control", "no-store")
 				c.Data(http.StatusOK, "application/json; charset=utf-8", specData)
 				return
 			}
 			c.JSON(http.StatusNotFound, gin.H{
 				"error": "callora specification not found. Run 'callora init' or configure SpecData/DocFunc.",
 			})
+			return
+		}
+
+		if isDiffRequest(reqPath) {
+			c.Header("Cache-Control", "no-store")
+			c.Data(http.StatusOK, "application/json; charset=utf-8", resolveDiffData(cfg))
+			return
+		}
+
+		if isEventsRequest(reqPath) {
+			if cfg.EventsHandler != nil {
+				cfg.EventsHandler.ServeHTTP(c.Writer, c.Request)
+				return
+			}
+			c.Status(http.StatusNoContent)
 			return
 		}
 
@@ -279,13 +388,24 @@ func Register(r *gin.Engine, relativePath string, configs ...Config) {
 	opts := []Option{
 		WithTitle(cfg.Title),
 		WithSpecURL(cfg.SpecURL),
+		WithDiffURL(cfg.DiffURL),
 		WithTheme(cfg.Theme),
+		WithWatch(cfg.Watch),
 	}
 	if len(cfg.SpecData) > 0 {
 		opts = append(opts, WithSpecData(cfg.SpecData))
 	}
 	if cfg.DocFunc != nil {
 		opts = append(opts, WithDoc(cfg.DocFunc))
+	}
+	if len(cfg.DiffData) > 0 {
+		opts = append(opts, WithDiffData(cfg.DiffData))
+	}
+	if cfg.DiffFunc != nil {
+		opts = append(opts, WithDiffFunc(cfg.DiffFunc))
+	}
+	if cfg.EventsHandler != nil {
+		opts = append(opts, WithEventsHandler(cfg.EventsHandler))
 	}
 
 	handler := Handler(opts...)
@@ -303,11 +423,29 @@ func HTTPHandler(cfg Config) http.Handler {
 		if isSpecRequest(reqPath) {
 			if specData := resolveSpecData(cfg); len(specData) > 0 {
 				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
 				w.WriteHeader(http.StatusOK)
 				_, _ = w.Write(specData)
 				return
 			}
 			http.Error(w, "callora specification not found", http.StatusNotFound)
+			return
+		}
+
+		if isDiffRequest(reqPath) {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(resolveDiffData(cfg))
+			return
+		}
+
+		if isEventsRequest(reqPath) {
+			if cfg.EventsHandler != nil {
+				cfg.EventsHandler.ServeHTTP(w, r)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 
