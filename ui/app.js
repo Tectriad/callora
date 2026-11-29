@@ -34,24 +34,6 @@
     }
   }
 
-  function initBrandLottie() {
-    const container = document.getElementById("brandLogoLottie");
-    if (!container || !window.lottie) return;
-    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const anim = window.lottie.loadAnimation({
-      container,
-      renderer: "svg",
-      loop: !reducedMotion,
-      autoplay: !reducedMotion,
-      path: "./assets/logo.json"
-    });
-    if (reducedMotion) {
-      anim.addEventListener("DOMLoaded", () => {
-        anim.goToAndStop(anim.totalFrames - 1, true);
-      });
-    }
-  }
-
   function initDialogLightDismissFallback() {
     if ("closedBy" in HTMLDialogElement.prototype) return;
     const outside = (e, dialog) => {
@@ -75,7 +57,6 @@
     loadSavedHistory();
     initKeyboardShortcuts();
     initDialogLightDismissFallback();
-    initBrandLottie();
     refreshIcons();
     loadSpec();
   }

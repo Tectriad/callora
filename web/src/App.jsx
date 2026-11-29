@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar'
+import LottieLogo from './components/LottieLogo'
 import LandingPage from './pages/LandingPage'
 import DocsPage from './pages/DocsPage'
 
@@ -64,8 +65,29 @@ export default function App() {
 
       <footer className="footer">
         <div className="container footer-inner">
-          <span>Callora — Clean API Studio &amp; Multi-Framework OpenAPI CLI</span>
-          <span>Graphite + Teal · OpenAPI 3.0.3 &amp; Swagger 2.0</span>
+          <div className="footer-brand">
+            <LottieLogo size={20} />
+            <span>Callora — Clean API Studio &amp; Multi-Framework OpenAPI CLI</span>
+          </div>
+          <div className="footer-links">
+            <button type="button" className="footer-link-btn" onClick={() => navigate('landing')}>
+              Overview
+            </button>
+            <button type="button" className="footer-link-btn" onClick={() => navigate('docs', 'install')}>
+              Install &amp; Docs
+            </button>
+            <button type="button" className="footer-link-btn" onClick={() => navigate('docs', 'cli-reference')}>
+              CLI Reference
+            </button>
+            <a
+              className="footer-link-btn"
+              href="https://github.com/Tectriad/callora"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub
+            </a>
+          </div>
         </div>
       </footer>
     </div>

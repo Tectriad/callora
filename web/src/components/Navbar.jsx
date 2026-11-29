@@ -11,7 +11,7 @@ export default function Navbar({ page, onNavigate, theme, onToggleTheme }) {
           onClick={() => onNavigate('landing')}
         >
           <span className="brand-logo-box">
-            <LottieLogo size={28} />
+            <LottieLogo size={26} />
           </span>
           <span className="brand-wordmark">
             Callora

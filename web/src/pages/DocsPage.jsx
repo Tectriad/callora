@@ -70,7 +70,7 @@ const CLI_FLAGS = [
   { flag: '--dir', def: '.', desc: 'Root directory of the backend project to scan.' },
   { flag: '--framework', def: 'auto', desc: 'Analyzer to run: auto, go, spring, node, python, openapi.' },
   { flag: '--out', def: '(auto)', desc: 'Custom output path for callora.json.' },
-  { flag: '--ui', def: 'auto', desc: 'Bundle split UI assets (index.html, styles.css, app.js, assets/logo.json) next to callora.json.' },
+  { flag: '--ui', def: 'auto', desc: 'Bundle split UI assets (index.html, styles.css, app.js, assets/logo.png) next to callora.json.' },
   { flag: '--go-docs', def: 'auto', desc: 'Generate docs/docs.go embedding callora.json for Go projects.' },
   { flag: '--title', def: '(from project)', desc: 'Override API title in callora.json and the UI.' },
   { flag: '--base-url', def: '(from config)', desc: 'Default server URL (e.g. http://localhost:8080).' },
@@ -234,7 +234,7 @@ export default function DocsPage({ initialSection }) {
                 also creates <code>docs/docs.go</code> using <code>//go:embed callora.json</code>. For
                 Spring Boot, Node, and Python, it writes the split UI assets (<code>index.html</code>,{' '}
                 <code>styles.css</code>, <code>app.js</code>, <code>vendor/*</code>,{' '}
-                <code>assets/logo.json</code>) right next to <code>callora.json</code>.
+                <code>assets/logo.png</code>) right next to <code>callora.json</code>.
               </div>
             </li>
             <li className="step-item">
