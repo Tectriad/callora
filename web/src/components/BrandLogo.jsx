@@ -1,4 +1,4 @@
-export default function LottieLogo({ size = 26 }) {
+export default function BrandLogo({ size = 26 }) {
   return (
     <img
       src="/assets/logo.png"

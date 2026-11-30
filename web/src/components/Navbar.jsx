@@ -1,5 +1,5 @@
 import { BookOpen, ExternalLink, Moon, Sun, Terminal } from 'lucide-react'
-import LottieLogo from './LottieLogo'
+import BrandLogo from './BrandLogo'
 
 export default function Navbar({ page, onNavigate, theme, onToggleTheme }) {
   return (
@@ -11,7 +11,7 @@ export default function Navbar({ page, onNavigate, theme, onToggleTheme }) {
           onClick={() => onNavigate('landing')}
         >
           <span className="brand-logo-box">
-            <LottieLogo size={26} />
+            <BrandLogo size={26} />
           </span>
           <span className="brand-wordmark">
             Callora

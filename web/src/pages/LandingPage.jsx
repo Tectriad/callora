@@ -13,7 +13,7 @@ import {
   Terminal,
   Zap,
 } from 'lucide-react'
-import LottieLogo from '../components/LottieLogo'
+import BrandLogo from '../components/BrandLogo'
 
 const PREVIEW_ENDPOINTS = [
   {
@@ -267,7 +267,7 @@ export default function LandingPage({ onNavigate }) {
               onClick={() => onNavigate('docs', 'install')}
             >
               <span className="hero-announcement-brand">
-                <LottieLogo size={18} />
+                <BrandLogo size={18} />
                 <span>Callora v1</span>
               </span>
               <span className="hero-announcement-sep" aria-hidden="true" />
@@ -347,7 +347,7 @@ export default function LandingPage({ onNavigate }) {
                 <div className="studio-preview-topbar">
                   <div className="studio-preview-brand">
                     <span className="brand-logo-box" style={{ width: 20, height: 20 }}>
-                      <LottieLogo size={20} />
+                      <BrandLogo size={20} />
                     </span>
                     <span>Callora Studio</span>
                     <span className="preview-env-chip">

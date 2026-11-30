@@ -69,7 +69,6 @@
   --brand-tag-bg:       rgba(15, 118, 110, 0.10);
   --brand-tag-color:    #0F766E;
   --brand-tag-border:   rgba(15, 118, 110, 0.24);
-  --hero-gradient-end:  #3B4CE6;
 
   color-scheme: light;
   accent-color: var(--accent);
@@ -135,7 +134,6 @@
     --brand-tag-bg:       rgba(45, 212, 191, 0.14);
     --brand-tag-color:    #5EEAD4;
     --brand-tag-border:   rgba(45, 212, 191, 0.28);
-    --hero-gradient-end:  #818CF8;
     color-scheme: dark;
   }
 }
@@ -193,7 +191,6 @@
   --brand-tag-bg:       rgba(45, 212, 191, 0.14);
   --brand-tag-color:    #5EEAD4;
   --brand-tag-border:   rgba(45, 212, 191, 0.28);
-  --hero-gradient-end:  #818CF8;
   color-scheme: dark;
 }
 
@@ -406,9 +403,7 @@ a:hover { text-decoration: underline; }
   overflow: hidden;
   padding-block: 64px 72px;
   border-bottom: 1px solid var(--border);
-  background:
-    radial-gradient(ellipse 70% 45% at 50% -5%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 72%),
-    radial-gradient(ellipse 45% 35% at 82% 8%, rgba(59, 66, 214, 0.10), transparent 70%);
+  background: var(--bg);
 }
 
 .hero-grid-bg {
@@ -494,10 +489,7 @@ a:hover { text-decoration: underline; }
 }
 
 .hero-title-accent {
-  background: linear-gradient(110deg var(--in-oklab), var(--accent) 18%, var(--hero-gradient-end) 88%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
 }
 
 .hero-display-subtitle {
@@ -654,7 +646,8 @@ a:hover { text-decoration: underline; }
   margin-inline: auto;
   padding: 8px;
   border-radius: 18px;
-  background: linear-gradient(160deg var(--in-oklab), color-mix(in oklab, var(--border-strong) 45%, transparent), color-mix(in oklab, var(--accent) 22%, transparent));
+  background: var(--surface);
+  border: 1px solid var(--border);
   box-shadow: var(--shadow-hero);
 }
 
@@ -1360,9 +1353,7 @@ a:hover { text-decoration: underline; }
   border-radius: 18px;
   border: 1px solid var(--border-strong);
   padding: 36px 32px;
-  background:
-    radial-gradient(ellipse 60% 80% at 100% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 65%),
-    var(--surface);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
   display: flex;
   align-items: center;

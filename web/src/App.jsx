@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar'
-import LottieLogo from './components/LottieLogo'
+import BrandLogo from './components/BrandLogo'
 import LandingPage from './pages/LandingPage'
 import DocsPage from './pages/DocsPage'
 
@@ -66,7 +66,7 @@ export default function App() {
       <footer className="footer">
         <div className="container footer-inner">
           <div className="footer-brand">
-            <LottieLogo size={20} />
+            <BrandLogo size={20} />
             <span>Callora — Clean API Studio &amp; Multi-Framework OpenAPI CLI</span>
           </div>
           <div className="footer-links">
