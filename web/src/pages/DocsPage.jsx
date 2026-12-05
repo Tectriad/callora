@@ -8,6 +8,49 @@ const DOC_SECTIONS = [
   { id: 'frameworks', label: '3. Framework Guides' },
   { id: 'migrate-swagger', label: '4. Migrate from Swagger' },
   { id: 'cli-reference', label: '5. CLI Reference' },
+  { id: 'release-notes', label: '6. Release Notes' },
+]
+
+const RELEASE_NOTES = [
+  {
+    version: 'v1.0.8',
+    badge: 'New',
+    isNew: true,
+    title: 'Warm Paper Studio, Lottie Brand Mark & Collapsible Navigation',
+    summary:
+      'A complete visual and ergonomic refresh of Callora Studio and the documentation site, designed for calm, low-glare API testing.',
+    items: [
+      'Warm Paper / Tactile Editorial theme (#F3F1EC frame & sidebar, #FAF9F6 canvas, #FFFFFF elevated cards, #1C1B18 charcoal ink, #2F2E2B send button, and #D97757 terracotta accents) with a matching Warm Espresso dark mode and zero-FOUC theme sync.',
+      'Animated Lottie brand mark (assets/logo.json + offline vendor/lottie_light.min.js) across the web app and embedded UI, with prefers-reduced-motion support and PNG fallback.',
+      'Collapsible left sidebar toggle (#sidebarToggleBtn) with ⌘B / Ctrl+B shortcut, persisted state in localStorage, inert accessibility sync, and automatic reveal on ⌘K / Ctrl+K search.',
+      'Native <details>/<summary> endpoint section accordions in the left sidebar with persisted open/closed state and automatic expansion during search or HTTP method filtering.',
+      'Expanded documentation and landing page with a Migrate from Swagger guide, Traditional Swagger UI vs. Callora comparison, Studio Highlights, and GitHub Pages routing fixes.',
+    ],
+  },
+  {
+    version: 'v1.0.7',
+    badge: 'Previous',
+    isNew: false,
+    title: 'Git Model Diff & Live Watch Mode',
+    summary:
+      'Track request DTO changes across Git refs and auto-reload the studio while editing backend code.',
+    items: [
+      'Git Model Diff (callora-diff.json) comparing request models against --diff-base (HEAD or main), with Δ sidebar badges and side-by-side Old vs. New JSON diff in the Body tab.',
+      'Live Watch mode (callora init --watch and callora serve --watch) regenerating specs on save and pushing updates via Server-Sent Events (/events).',
+    ],
+  },
+  {
+    version: 'v1.0.6',
+    badge: 'Foundation',
+    isNew: false,
+    title: 'Tectriad Organization & CLI Distribution',
+    summary:
+      'Migrated module paths to github.com/Tectriad/callora with automated Homebrew and cross-platform release builds.',
+    items: [
+      'Updated Go module path to github.com/Tectriad/callora and added Homebrew formula generation for macOS and Linux.',
+      'Added multi-framework static AST and annotation scanners for Go, Spring Boot, Node.js/TypeScript, Python, and OpenAPI/Swagger imports.',
+    ],
+  },
 ]
 
 const FRAMEWORK_TABS = [
@@ -154,9 +197,20 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
 
       <div className="docs-content">
         <header className="docs-header-card">
-          <span className="section-kicker" style={{ marginBottom: 6 }}>
-            CALLORA DOCS · A PRODUCT OF TECTRIAD
-          </span>
+          <div className="docs-header-top">
+            <span className="section-kicker" style={{ marginBottom: 0 }}>
+              CALLORA DOCS · A PRODUCT OF TECTRIAD
+            </span>
+            <button
+              type="button"
+              className="docs-version-pill"
+              onClick={() => jumpTo('release-notes')}
+              title="Jump to v1.0.8 release notes"
+            >
+              <span className="docs-version-tag">NEW</span>
+              <span>v1.0.8</span>
+            </button>
+          </div>
           <h1>Callora CLI &amp; Integration Guide</h1>
           <p style={{ color: 'var(--text-muted)', maxWidth: '68ch' }}>
             Install the Callora CLI, generate <code>callora.json</code> from any supported backend
@@ -334,7 +388,7 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
           </ol>
         </section>
 
-        <section id="cli-reference" className="docs-section" style={{ borderBottom: 'none' }}>
+        <section id="cli-reference" className="docs-section">
           <h2>5. CLI Reference</h2>
           <p>Core commands available in <code>callora</code>:</p>
 
@@ -363,6 +417,38 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
                 ))}
               </tbody>
             </table>
+          </div>
+        </section>
+
+        <section id="release-notes" className="docs-section" style={{ borderBottom: 'none' }}>
+          <h2>6. Release Notes</h2>
+          <p>
+            Track recent updates across the Callora CLI, embedded studio UI, and documentation site:
+          </p>
+
+          <div className="release-list">
+            {RELEASE_NOTES.map((rel) => (
+              <article
+                key={rel.version}
+                className={`release-card ${rel.isNew ? 'release-card-new' : ''}`}
+              >
+                <div className="release-card-head">
+                  <div className="release-card-title-row">
+                    <span className="release-version-code">{rel.version}</span>
+                    <span className={`release-badge ${rel.isNew ? 'release-badge-new' : ''}`}>
+                      {rel.badge}
+                    </span>
+                  </div>
+                  <h3>{rel.title}</h3>
+                  <p className="release-summary">{rel.summary}</p>
+                </div>
+                <ul className="release-items">
+                  {rel.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
           </div>
         </section>
       </div>
