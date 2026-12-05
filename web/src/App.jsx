@@ -23,10 +23,13 @@ export default function App() {
 
   useEffect(() => {
     const saved = localStorage.getItem('callora_web_theme')
+    const meta = document.querySelector('meta[name="color-scheme"]')
     if (saved === 'dark' || saved === 'light') {
       document.documentElement.setAttribute('data-theme', saved)
+      if (meta) meta.content = saved
     } else {
       document.documentElement.removeAttribute('data-theme')
+      if (meta) meta.content = 'light dark'
     }
   }, [])
 
@@ -43,6 +46,8 @@ export default function App() {
     setTheme(next)
     localStorage.setItem('callora_web_theme', next)
     document.documentElement.setAttribute('data-theme', next)
+    const meta = document.querySelector('meta[name="color-scheme"]')
+    if (meta) meta.content = next
   }
 
   const navigate = (nextPage, section) => {
@@ -89,7 +94,15 @@ export default function App() {
         <div className="container footer-inner">
           <div className="footer-brand">
             <BrandLogo size={20} />
-            <span>Callora — Clean API Studio &amp; Multi-Framework OpenAPI CLI</span>
+            <span>
+              Callora — Clean API Studio &amp; Multi-Framework OpenAPI CLI{' '}
+              <span className="footer-byline">
+                · A product of{' '}
+                <a href="https://github.com/Tectriad" target="_blank" rel="noreferrer">
+                  Tectriad
+                </a>
+              </span>
+            </span>
           </div>
           <div className="footer-links">
             <button type="button" className="footer-link-btn" onClick={() => navigate('landing')}>

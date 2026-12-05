@@ -1,6 +1,6 @@
 # Callora
 
-**Callora** is a clean, Postman-style interactive API Studio and multi-framework OpenAPI CLI. It turns your backend routes into a unified `callora.json` specification rendered by a single common `index.html` interface — with environment variables, `{{token}}` interpolation, auto-generated mock JSON payloads, Bearer/Cookie auth support, request history, cURL export, and dark/light themes.
+**Callora** — a product of [Tectriad](https://github.com/Tectriad) — is a clean, Postman-style interactive API Studio and multi-framework OpenAPI CLI. It turns your backend routes into a unified `callora.json` specification rendered by a single common `index.html` interface — with environment variables, `{{token}}` interpolation, auto-generated mock JSON payloads, Bearer/Cookie auth support, request history, cURL export, and dark/light themes.
 
 ---
 
@@ -117,3 +117,32 @@ callora serve --file docs/callora.json --port 8085
 # Serve a live OpenAPI endpoint
 callora serve --url http://localhost:8080/v3/api-docs --port 8085
 ```
+
+---
+
+## Migrating from Swagger
+
+Callora reads both **Swagger 2.0** (`definitions`, `in: "body"`) and **OpenAPI 3.0.x** specs natively, making migration incremental:
+
+1. **Go (`swaggo/swag` + `gin-swagger`)**:
+   Run `callora init` to generate `docs/callora.json` and `docs/docs.go` from your existing `swaggo` comments and structs. `docs/docs.go` exposes `docs.SwaggerInfo.ReadDoc` and `docs.ReadDoc` for drop-in compatibility:
+   ```go
+   // Replace: r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+   callora.Register(r, "/callora", callora.Config{
+       Title:   "My Service | Callora",
+       DocFunc: docs.SwaggerInfo.ReadDoc, // or docs.ReadDoc
+       SpecURL: "/callora/callora.json",
+   })
+   ```
+   Then remove unused `gin-swagger` / `swaggo/files` imports with `go mod tidy`.
+
+2. **Existing `swagger.json` / `swagger.yaml` / `openapi.json`**:
+   Import your existing specification into Callora or preview it immediately:
+   ```bash
+   callora init --framework openapi
+   # or preview directly without generating files:
+   callora serve --file docs/swagger.json --port 8085
+   ```
+
+3. **SpringDoc / Express Swagger UI / FastAPI**:
+   Preview any live Swagger/OpenAPI JSON endpoint with `callora serve --url http://localhost:8080/v3/api-docs --port 8085`, or run `callora init --framework <spring|node|python> --ui` to bundle the static Callora studio alongside your app.

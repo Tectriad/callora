@@ -175,7 +175,7 @@ func RenderHTML(cfg Config) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// WriteStaticUI writes the split UI assets (index.html, styles.css, app.js, vendor/*, assets/logo.png)
+// WriteStaticUI writes the split UI assets (index.html, styles.css, app.js, vendor/*, assets/logo.json, assets/logo.png)
 // into targetDir so non-Go frameworks can serve Callora statically.
 func WriteStaticUI(targetDir string, cfg Config) error {
 	rendered, err := RenderHTML(cfg)
@@ -190,7 +190,7 @@ func WriteStaticUI(targetDir string, cfg Config) error {
 	if err := os.WriteFile(filepath.Join(targetDir, "index.html"), rendered, 0644); err != nil {
 		return err
 	}
-	uiFiles := []string{"styles.css", "app.js", "vendor/lucide.min.js"}
+	uiFiles := []string{"styles.css", "app.js", "vendor/lucide.min.js", "vendor/lottie_light.min.js"}
 	for _, rel := range uiFiles {
 		data, err := fs.ReadFile(uiFS, "ui/"+rel)
 		if err != nil {
@@ -200,12 +200,14 @@ func WriteStaticUI(targetDir string, cfg Config) error {
 			return err
 		}
 	}
-	logoData, err := fs.ReadFile(uiFS, "assets/logo.png")
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(targetDir, "assets", "logo.png"), logoData, 0644); err != nil {
-		return err
+	for _, asset := range []string{"logo.png", "logo.json"} {
+		assetData, err := fs.ReadFile(uiFS, "assets/"+asset)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(targetDir, "assets", asset), assetData, 0644); err != nil {
+			return err
+		}
 	}
 	if cfg.DiffFunc != nil && len(cfg.DiffData) == 0 {
 		cfg.DiffData = []byte(cfg.DiffFunc())
@@ -241,6 +243,12 @@ func tryServeStaticAsset(reqPath string) (string, []byte, bool) {
 	case strings.HasSuffix(reqPath, "/vendor/lucide.min.js"):
 		data, err := fs.ReadFile(uiFS, "ui/vendor/lucide.min.js")
 		return "application/javascript; charset=utf-8", data, err == nil
+	case strings.HasSuffix(reqPath, "/vendor/lottie_light.min.js"):
+		data, err := fs.ReadFile(uiFS, "ui/vendor/lottie_light.min.js")
+		return "application/javascript; charset=utf-8", data, err == nil
+	case strings.HasSuffix(reqPath, "/assets/logo.json"):
+		data, err := fs.ReadFile(uiFS, "assets/logo.json")
+		return "application/json; charset=utf-8", data, err == nil
 	case strings.HasSuffix(reqPath, "/assets/logo.png"):
 		data, err := fs.ReadFile(uiFS, "assets/logo.png")
 		return "image/png", data, err == nil

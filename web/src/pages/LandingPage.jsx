@@ -7,10 +7,15 @@ import {
   ExternalLink,
   FileCode2,
   FolderTree,
+  GitCompare,
+  History,
+  KeyRound,
   Layers,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Terminal,
+  X,
   Zap,
 } from 'lucide-react'
 import BrandLogo from '../components/BrandLogo'
@@ -200,6 +205,48 @@ async def create_order(payload: OrderCreate):
   },
 ]
 
+const SWAGGER_VS_CALLORA = {
+  swagger: [
+    'Stacked accordion forms and visual clutter make JSON payloads tiring to inspect',
+    'Re-entering Bearer tokens manually across endpoints and sessions',
+    'Often requires booting the app or maintaining verbose boilerplate annotations',
+    'No built-in visibility into how request DTOs changed in your current branch',
+  ],
+  callora: [
+    'Warm Paper split-pane workspace: collapsible sidebar, request builder, and clean JSON inspector',
+    'Shared {{token}} variables, HttpOnly cookie support, and one-click token capture from responses',
+    'Static AST & annotation scan (callora init) or instant preview of any swagger.json / openapi.json',
+    'Git Model Diff (Δ) and --watch live reload on save keep docs synced while you code',
+  ],
+}
+
+const STUDIO_HIGHLIGHTS = [
+  {
+    icon: KeyRound,
+    kicker: 'AUTH & VARIABLES',
+    title: 'Zero-friction token flow',
+    desc: 'Save {{token}} or {{baseUrl}} once, send HttpOnly session cookies via credentials: include, or capture JWTs straight from a login response in one click.',
+  },
+  {
+    icon: GitCompare,
+    kicker: 'GIT MODEL DIFF',
+    title: 'Spot DTO changes instantly',
+    desc: 'Compare request models against HEAD or main, highlight modified endpoints with Δ badges, and inspect old vs. new JSON payloads side by side.',
+  },
+  {
+    icon: RefreshCw,
+    kicker: 'LIVE WATCH',
+    title: 'Auto-reloads on save',
+    desc: 'Run callora serve --watch while editing handlers or DTOs. Specs regenerate in the background and push updates to the studio over SSE.',
+  },
+  {
+    icon: History,
+    kicker: 'TESTER WORKFLOW',
+    title: 'Mock bodies, history & cURL',
+    desc: 'Generate schema-backed mock JSON payloads, format bodies, revisit recent requests in History, and copy ready-to-run cURL commands.',
+  },
+]
+
 function renderColoredJson(obj) {
   const entries = Object.entries(obj)
   return (
@@ -264,25 +311,25 @@ export default function LandingPage({ onNavigate }) {
             <button
               type="button"
               className="hero-announcement"
-              onClick={() => onNavigate('docs', 'install')}
+              onClick={() => onNavigate('docs', 'migrate-swagger')}
             >
               <span className="hero-announcement-brand">
                 <BrandLogo size={18} />
                 <span>Callora v1</span>
               </span>
               <span className="hero-announcement-sep" aria-hidden="true" />
-              <span className="hero-announcement-text">OpenAPI 3.0.3 + Swagger 2.0 Studio</span>
+              <span className="hero-announcement-text">A new UI for API testing — not another Swagger UI</span>
               <ArrowRight size={13} />
             </button>
 
             <h1 className="hero-display-title">
-              Postman-clean API studio,{' '}
-              <span className="hero-title-accent">generated straight from code.</span>
+              API testing made simple,{' '}
+              <span className="hero-title-accent">a new look beyond Swagger UI.</span>
             </h1>
 
             <p className="hero-display-subtitle">
-              Scan Go, Spring Boot, Express, NestJS, or FastAPI codebases with one static CLI command.
-              Emit a portable <code>callora.json</code> and ship a fast, zero-clutter API testing studio.
+              Skip the cluttered, dated Swagger pages. Callora scans Go, Spring Boot, Express, NestJS, or FastAPI codebases
+              and ships a calm, Postman-clean Warm Paper studio with <code>{'{{token}}'}</code> auth, mock DTOs, and cURL built in.
             </p>
 
             <div className="hero-cta-center">
@@ -293,6 +340,14 @@ export default function LandingPage({ onNavigate }) {
               >
                 <span>Get Started</span>
                 <ArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                className="btn-secondary btn-lg"
+                onClick={() => onNavigate('docs', 'migrate-swagger')}
+              >
+                <Sparkles size={15} />
+                <span>Migrate from Swagger</span>
               </button>
               <button
                 type="button"
@@ -471,7 +526,7 @@ export default function LandingPage({ onNavigate }) {
             </div>
             <p className="section-lead" style={{ marginBottom: 0 }}>
               No annotations boilerplate to maintain by hand. Inspect routes statically, emit your spec,
-              and serve the same Slate + Cobalt Blue studio everywhere.
+              and serve the same Warm Paper studio everywhere.
             </p>
           </div>
 
@@ -605,7 +660,7 @@ export default function LandingPage({ onNavigate }) {
             {/* Wide File Tree Tile */}
             <article className="bento-card bento-span-2">
               <div className="bento-split-ui">
-                <div>
+                <div className="bento-split-copy">
                   <div className="bento-icon-badge">
                     <FolderTree size={18} />
                   </div>
@@ -627,11 +682,13 @@ export default function LandingPage({ onNavigate }) {
                 <div className="bento-file-tree" aria-label="Generated static UI files">
                   <div className="file-tree-row file-tree-root">callora/</div>
                   <div className="file-tree-row"><span>├── index.html</span><em>Studio shell</em></div>
-                  <div className="file-tree-row"><span>├── styles.css</span><em>Slate + Cobalt Blue</em></div>
+                  <div className="file-tree-row"><span>├── styles.css</span><em>Warm Paper theme</em></div>
                   <div className="file-tree-row"><span>├── app.js</span><em>Interactive tester</em></div>
                   <div className="file-tree-row"><span>├── callora.json</span><em>OpenAPI 3.0.3 spec</em></div>
                   <div className="file-tree-row"><span>├── vendor/lucide.min.js</span><em>Offline icons</em></div>
-                  <div className="file-tree-row"><span>└── assets/logo.png</span><em>Brand mark</em></div>
+                  <div className="file-tree-row"><span>├── vendor/lottie_light.min.js</span><em>Lottie runtime</em></div>
+                  <div className="file-tree-row"><span>├── assets/logo.json</span><em>Animated brand mark</em></div>
+                  <div className="file-tree-row"><span>└── assets/logo.png</span><em>Favicon &amp; fallback</em></div>
                 </div>
               </div>
             </article>
@@ -642,12 +699,70 @@ export default function LandingPage({ onNavigate }) {
       {/* Closing CTA Banner */}
       <section className="section">
         <div className="container">
+          <div className="section-head-split">
+            <div>
+              <span className="section-kicker">A FRESH LOOK FOR API DOCS</span>
+              <h2 className="section-heading">Why teams switch from the normal Swagger UI</h2>
+            </div>
+            <p className="section-lead" style={{ marginBottom: 0 }}>
+              Designed for everyday debugging rather than just static reference pages — keep your OpenAPI or Swagger spec, upgrade the experience.
+            </p>
+          </div>
+
+          <div className="compare-grid">
+            <article className="compare-card compare-card-muted">
+              <span className="compare-pill">Traditional Swagger UI</span>
+              <h3>Heavy forms, noisy chrome</h3>
+              <ul className="compare-list">
+                {SWAGGER_VS_CALLORA.swagger.map((item) => (
+                  <li key={item}>
+                    <X size={15} className="compare-icon-muted" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="compare-card compare-card-featured">
+              <span className="compare-pill compare-pill-accent">Callora Studio</span>
+              <h3>API testing made simple</h3>
+              <ul className="compare-list">
+                {SWAGGER_VS_CALLORA.callora.map((item) => (
+                  <li key={item}>
+                    <Check size={15} className="compare-icon-accent" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </div>
+
+          <div className="highlights-grid">
+            {STUDIO_HIGHLIGHTS.map((item) => {
+              const Icon = item.icon
+              return (
+                <article key={item.kicker} className="highlight-card">
+                  <div className="bento-icon-badge">
+                    <Icon size={17} />
+                  </div>
+                  <span className="card-step">{item.kicker}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </article>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="section section-muted">
+        <div className="container">
           <div className="cta-banner">
             <div className="cta-banner-copy">
               <span className="section-kicker">READY IN 30 SECONDS</span>
               <h2>Give your APIs a cleaner studio.</h2>
               <p>
-                Install Callora via Homebrew or Go, scan your backend once, and serve an interface your team actually enjoys using.
+                Install Callora via Homebrew or Go, scan your backend or import your existing <code>swagger.json</code>, and serve an interface your team enjoys using.
               </p>
             </div>
             <div className="cta-banner-actions">
@@ -658,6 +773,14 @@ export default function LandingPage({ onNavigate }) {
               >
                 <span>Read Install Guide</span>
                 <ArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                className="btn-secondary btn-lg"
+                onClick={() => onNavigate('docs', 'migrate-swagger')}
+              >
+                <span>Migrate from Swagger</span>
+                <ArrowRight size={15} />
               </button>
               <a
                 className="btn-secondary btn-lg"

@@ -56,13 +56,104 @@
     });
   }
 
+  function initBrandLogo() {
+    const lottieHost = document.getElementById("brandLogoLottie");
+    const fallbackImg = document.getElementById("brandLogoFallback");
+    if (!lottieHost || !window.lottie || typeof window.fetch !== "function") return;
+
+    fetch("./assets/logo.json")
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load logo.json");
+        return res.json();
+      })
+      .then((animationData) => {
+        const reduced = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        const finalFrame = Math.max(0, (animationData.op || 60) - 1);
+        const anim = window.lottie.loadAnimation({
+          container: lottieHost,
+          renderer: "svg",
+          loop: false,
+          autoplay: !reduced,
+          animationData: animationData
+        });
+        if (reduced) {
+          anim.goToAndStop(finalFrame, true);
+        }
+        lottieHost.style.display = "block";
+        if (fallbackImg) fallbackImg.style.display = "none";
+      })
+      .catch(() => {
+        // Keep static PNG fallback if logo.json cannot be fetched
+      });
+  }
+
+  function applySidebarState(collapsed) {
+    const mainEl = document.getElementById("calloraMain");
+    const sidebarEl = document.getElementById("leftSidebar");
+    const btnEl = document.getElementById("sidebarToggleBtn");
+    if (mainEl) mainEl.classList.toggle("sidebar-collapsed", collapsed);
+    if (sidebarEl) sidebarEl.inert = collapsed;
+    if (btnEl) {
+      btnEl.setAttribute("aria-expanded", String(!collapsed));
+      btnEl.setAttribute("aria-label", collapsed ? "Open sidebar" : "Close sidebar");
+      btnEl.title = collapsed ? "Open sidebar (⌘B)" : "Close sidebar (⌘B)";
+    }
+  }
+
+  function toggleSidebar(forceOpen) {
+    const mainEl = document.getElementById("calloraMain");
+    if (!mainEl) return;
+    const nextCollapsed = typeof forceOpen === "boolean"
+      ? !forceOpen
+      : !mainEl.classList.contains("sidebar-collapsed");
+    try {
+      localStorage.setItem("callora_sidebar_collapsed", String(nextCollapsed));
+    } catch {}
+    applySidebarState(nextCollapsed);
+  }
+
+  function loadSavedSidebarState() {
+    let collapsed = false;
+    try {
+      collapsed = localStorage.getItem("callora_sidebar_collapsed") === "true";
+    } catch {}
+    applySidebarState(collapsed);
+  }
+
+  function getCollapsedTags() {
+    try {
+      const raw = localStorage.getItem("callora_collapsed_tags");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function hasActiveEndpointFilter() {
+    const searchEl = document.getElementById("endpointSearchInput");
+    const q = searchEl ? searchEl.value.toLowerCase().trim() : "";
+    return Boolean(q) || currentMethodFilter !== "ALL";
+  }
+
+  function saveCollapsedTag(tag, collapsed) {
+    const set = getCollapsedTags();
+    if (collapsed) set.add(tag);
+    else set.delete(tag);
+    try {
+      localStorage.setItem("callora_collapsed_tags", JSON.stringify(Array.from(set)));
+    } catch {}
+  }
+
   function initApp() {
     loadSavedTheme();
+    loadSavedSidebarState();
     loadSavedEnvironment();
     loadSavedHistory();
     initKeyboardShortcuts();
     initDialogLightDismissFallback();
     initWatchStream();
+    initBrandLogo();
     refreshIcons();
     loadSpec();
   }
@@ -108,9 +199,14 @@
 
   function applyThemeUI(theme) {
     const isDark = theme === "dark";
+    const meta = document.querySelector('meta[name="color-scheme"]');
     const iconEl = document.getElementById("themeIcon");
     const labelEl = document.getElementById("themeLabel");
     const btnEl = document.getElementById("themeBtn");
+    if (meta) {
+      const explicit = document.documentElement.getAttribute("data-theme");
+      meta.content = explicit === "dark" || explicit === "light" ? explicit : "light dark";
+    }
     if (isDark) {
       if (iconEl) iconEl.innerHTML = '<i data-lucide="sun" class="icon-14"></i>';
       if (labelEl) labelEl.textContent = "Light";
@@ -188,8 +284,8 @@
     if (statusWrap) {
       if (envVariables.token) {
         statusWrap.innerHTML =
-          '<i data-lucide="shield-check" class="icon-13" style="color: #4ADE80;"></i>' +
-          '<span id="quickAuthLabel" style="color: #4ADE80;">Auth: Bearer active</span>';
+          '<i data-lucide="shield-check" class="icon-13" style="color: var(--success);"></i>' +
+          '<span id="quickAuthLabel" style="color: var(--success);">Auth: Bearer active</span>';
       } else {
         statusWrap.innerHTML =
           '<i data-lucide="shield" class="icon-13"></i>' +
@@ -349,19 +445,29 @@
     let firstEndpoint = null;
     let matchedEndpoint = null;
     let matchedEl = null;
+    const collapsedTags = getCollapsedTags();
 
     for (const [tag, endpoints] of Object.entries(tagGroups)) {
-      const groupEl = document.createElement("div");
+      const groupEl = document.createElement("details");
       groupEl.className = "tag-group";
       groupEl.setAttribute("data-tag", tag);
+      groupEl.open = !collapsedTags.has(tag);
 
-      const headerEl = document.createElement("div");
+      const headerEl = document.createElement("summary");
       headerEl.className = "tag-header";
       headerEl.innerHTML = `
-        <span>${tag}</span>
+        <svg class="tag-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6l4 4 4-4"></path>
+        </svg>
+        <span class="tag-header-label">${escapeHtml(tag)}</span>
         <span class="tag-count">${endpoints.length}</span>
       `;
       groupEl.appendChild(headerEl);
+
+      groupEl.addEventListener("toggle", () => {
+        if (hasActiveEndpointFilter()) return;
+        saveCollapsedTag(tag, !groupEl.open);
+      });
 
       const itemsContainer = document.createElement("div");
       itemsContainer.className = "tag-items";
@@ -418,7 +524,13 @@
   function selectEndpoint(ep, itemEl, keepCurrentTab = false) {
     selectedEndpoint = ep;
     document.querySelectorAll(".sidebar-item").forEach((el) => el.classList.remove("selected"));
-    if (itemEl) itemEl.classList.add("selected");
+    if (itemEl) {
+      itemEl.classList.add("selected");
+      const parentGroup = itemEl.closest("details.tag-group");
+      if (parentGroup && !parentGroup.open) {
+        parentGroup.open = true;
+      }
+    }
 
     document.getElementById("activeEndpointTag").textContent = ep.tag || "API";
     document.getElementById("activeEndpointSummary").textContent = ep.summary || ep.path;
@@ -1318,6 +1430,9 @@
 
   function filterEndpoints() {
     const q = document.getElementById("endpointSearchInput").value.toLowerCase().trim();
+    const hasActiveFilter = Boolean(q) || currentMethodFilter !== "ALL";
+    const collapsedTags = getCollapsedTags();
+
     document.querySelectorAll("#endpointsList .sidebar-item").forEach((item) => {
       const itemMethod = item.getAttribute("data-method");
       const matchesMethod = currentMethodFilter === "ALL" || itemMethod === currentMethodFilter;
@@ -1328,6 +1443,10 @@
     document.querySelectorAll(".tag-group").forEach((group) => {
       const visibleItems = group.querySelectorAll('.sidebar-item:not([style*="display: none"])');
       group.style.display = visibleItems.length ? "block" : "none";
+      if (group.tagName === "DETAILS") {
+        const tag = group.getAttribute("data-tag") || "";
+        group.open = hasActiveFilter ? visibleItems.length > 0 : !collapsedTags.has(tag);
+      }
     });
   }
 
@@ -1370,7 +1489,13 @@
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        toggleSidebar(true);
+        switchSidebarTab("endpoints");
         document.getElementById("endpointSearchInput").focus();
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        toggleSidebar();
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
@@ -1424,6 +1549,7 @@
     switchToAuthTab,
     loadSpec,
     toggleTheme,
+    toggleSidebar,
     switchSidebarTab,
     filterEndpoints,
     setMethodFilter,

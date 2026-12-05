@@ -6,7 +6,8 @@ const DOC_SECTIONS = [
   { id: 'install', label: '1. Install CLI' },
   { id: 'how-it-works', label: '2. How It Works' },
   { id: 'frameworks', label: '3. Framework Guides' },
-  { id: 'cli-reference', label: '4. CLI Reference' },
+  { id: 'migrate-swagger', label: '4. Migrate from Swagger' },
+  { id: 'cli-reference', label: '5. CLI Reference' },
 ]
 
 const FRAMEWORK_TABS = [
@@ -70,7 +71,7 @@ const CLI_FLAGS = [
   { flag: '--dir', def: '.', desc: 'Root directory of the backend project to scan.' },
   { flag: '--framework', def: 'auto', desc: 'Analyzer to run: auto, go, spring, node, python, openapi.' },
   { flag: '--out', def: '(auto)', desc: 'Custom output path for callora.json.' },
-  { flag: '--ui', def: 'auto', desc: 'Bundle split UI assets (index.html, styles.css, app.js, assets/logo.png) next to callora.json.' },
+  { flag: '--ui', def: 'auto', desc: 'Bundle split UI assets (index.html, styles.css, app.js, assets/logo.json, assets/logo.png) next to callora.json.' },
   { flag: '--go-docs', def: 'auto', desc: 'Generate docs/docs.go embedding callora.json for Go projects.' },
   { flag: '--title', def: '(from project)', desc: 'Override API title in callora.json and the UI.' },
   { flag: '--base-url', def: '(from config)', desc: 'Default server URL (e.g. http://localhost:8080).' },
@@ -153,10 +154,13 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
 
       <div className="docs-content">
         <header className="docs-header-card">
+          <span className="section-kicker" style={{ marginBottom: 6 }}>
+            CALLORA DOCS · A PRODUCT OF TECTRIAD
+          </span>
           <h1>Callora CLI &amp; Integration Guide</h1>
           <p style={{ color: 'var(--text-muted)', maxWidth: '68ch' }}>
             Install the Callora CLI, generate <code>callora.json</code> from any supported backend
-            framework, and serve the common Slate + Cobalt Blue API Studio.
+            framework, and serve the common Warm Paper API Studio.
           </p>
         </header>
 
@@ -234,7 +238,7 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
                 <strong>Go Embedding or Static Bundling:</strong> For Go apps, <code>callora init</code>{' '}
                 also creates <code>docs/docs.go</code> using <code>//go:embed callora.json</code>. For
                 Spring Boot, Node, and Python, it writes the split UI assets (<code>index.html</code>,{' '}
-                <code>styles.css</code>, <code>app.js</code>, <code>vendor/*</code>,{' '}
+                <code>styles.css</code>, <code>app.js</code>, <code>vendor/*</code>, <code>assets/logo.json</code>, and{' '}
                 <code>assets/logo.png</code>) right next to <code>callora.json</code>.
               </div>
             </li>
@@ -272,8 +276,66 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
           <CodeBlock title={currentFw.codeTitle} code={currentFw.code} />
         </section>
 
+        <section id="migrate-swagger" className="docs-section">
+          <h2>4. Migrate from Swagger</h2>
+          <p>
+            Callora supports both <strong>Swagger 2.0</strong> (<code>definitions</code>,{' '}
+            <code>in: &quot;body&quot;</code>) and <strong>OpenAPI 3.0.x</strong> specs natively,
+            so you can switch from Swagger UI or <code>swaggo</code> incrementally without rewriting
+            your API annotations.
+          </p>
+
+          <ol className="step-list">
+            <li className="step-item">
+              <span className="step-num">1</span>
+              <div style={{ minWidth: 0 }}>
+                <strong>Go (<code>swaggo/swag</code> + <code>gin-swagger</code>)</strong>
+                <p style={{ marginTop: 4 }}>
+                  Run <code>callora init</code> in your repo — it reads existing <code>swaggo</code>{' '}
+                  comments and Go structs to emit <code>docs/callora.json</code> and{' '}
+                  <code>docs/docs.go</code> with drop-in <code>docs.SwaggerInfo.ReadDoc</code> and{' '}
+                  <code>docs.ReadDoc</code> compatibility. Replace <code>ginSwagger.WrapHandler</code>{' '}
+                  with <code>callora.Register</code>:
+                </p>
+                <CodeBlock
+                  title="routes/routes.go (Before → After)"
+                  code={`// Before (gin-swagger)\n// r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))\n\n// After (Callora)\ncallora.Register(r, "/callora", callora.Config{\n    Title:   "My Service | Callora",\n    DocFunc: docs.SwaggerInfo.ReadDoc, // or docs.ReadDoc\n    SpecURL: "/callora/callora.json",\n})`}
+                />
+              </div>
+            </li>
+            <li className="step-item">
+              <span className="step-num">2</span>
+              <div style={{ minWidth: 0 }}>
+                <strong>Existing <code>swagger.json</code> / <code>swagger.yaml</code> / <code>openapi.json</code></strong>
+                <p style={{ marginTop: 4 }}>
+                  Already have a generated Swagger or OpenAPI file? Import it directly or preview it
+                  standalone with zero backend code changes:
+                </p>
+                <CodeBlock
+                  title="Import or preview existing spec"
+                  code={`# Import swagger.json / swagger.yaml / openapi.json and emit Callora assets\ncallora init --framework openapi\n\n# Or launch Callora Studio against an existing spec file\ncallora serve --file docs/swagger.json --port 8085`}
+                />
+              </div>
+            </li>
+            <li className="step-item">
+              <span className="step-num">3</span>
+              <div style={{ minWidth: 0 }}>
+                <strong>SpringDoc / Express Swagger UI / FastAPI</strong>
+                <p style={{ marginTop: 4 }}>
+                  Preview any live Swagger/OpenAPI JSON endpoint right away, or bundle the static
+                  Callora studio directory directly into your app:
+                </p>
+                <CodeBlock
+                  title="Live preview or static bundle"
+                  code={`# Preview a live SpringDoc / FastAPI / Swagger JSON endpoint\ncallora serve --url http://localhost:8080/v3/api-docs --port 8085\n\n# Or bundle static Callora UI files (spring | node | python)\ncallora init --framework spring --ui`}
+                />
+              </div>
+            </li>
+          </ol>
+        </section>
+
         <section id="cli-reference" className="docs-section" style={{ borderBottom: 'none' }}>
-          <h2>4. CLI Reference</h2>
+          <h2>5. CLI Reference</h2>
           <p>Core commands available in <code>callora</code>:</p>
 
           <CodeBlock

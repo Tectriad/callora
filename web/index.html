@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var t = localStorage.getItem('callora_web_theme');
+      if (t === 'dark' || t === 'light') {
+        document.documentElement.setAttribute('data-theme', t);
+        document.querySelector('meta[name="color-scheme"]').content = t;
+      }
+    } catch (e) {}
+  </script>
   <link rel="icon" type="image/png" href="/assets/logo.png" />
   <title>Callora — Clean API Studio & Multi-Framework OpenAPI CLI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />

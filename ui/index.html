@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var t = localStorage.getItem("callora_theme");
+      if (t === "dark" || t === "light") {
+        document.documentElement.setAttribute("data-theme", t);
+        document.querySelector('meta[name="color-scheme"]').content = t;
+      }
+    } catch (e) {}
+  </script>
   <link rel="icon" type="image/png" href="./assets/logo.png">
   <title>[[.Title]]</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,15 +24,31 @@
 
   <!-- Top Header Navigation -->
   <header class="topbar">
-    <button type="button" class="brand-section" onclick="resetToHome()" aria-label="Reload Callora API Studio">
-      <div class="brand-logo" aria-hidden="true">
-        <img src="./assets/logo.png" alt="" class="brand-logo-img">
-      </div>
-      <div class="brand-title">
-        Callora
-        <span class="brand-badge" id="specMetaBadge">API Studio</span>
-      </div>
-    </button>
+    <div class="topbar-left">
+      <button type="button" class="brand-section" onclick="resetToHome()" aria-label="Reload Callora API Studio">
+        <div class="brand-logo" id="brandLogo" aria-hidden="true">
+          <span class="brand-logo-svg-host" id="brandLogoLottie" style="display: none;"></span>
+          <img src="./assets/logo.png" alt="" class="brand-logo-img" id="brandLogoFallback">
+        </div>
+        <div class="brand-title">
+          Callora
+          <span class="brand-badge" id="specMetaBadge">API Studio</span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="nav-pill sidebar-toggle-btn"
+        id="sidebarToggleBtn"
+        onclick="toggleSidebar()"
+        aria-controls="leftSidebar"
+        aria-expanded="true"
+        aria-label="Close sidebar"
+        title="Toggle sidebar (⌘B)"
+      >
+        <i data-lucide="panel-left" class="icon-15"></i>
+      </button>
+    </div>
 
     <!-- Center controls -->
     <div class="nav-controls">
@@ -65,9 +90,9 @@
   </header>
 
   <!-- Main Container -->
-  <main class="callora-main">
+  <main class="callora-main" id="calloraMain">
     <!-- Left Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="leftSidebar">
       <div class="sidebar-tabs">
         <button type="button" class="sidebar-tab-btn active" id="tabEndpointsBtn" onclick="switchSidebarTab('endpoints')">Endpoints</button>
         <button type="button" class="sidebar-tab-btn" id="tabHistoryBtn" onclick="switchSidebarTab('history')">History (<span id="historyCount">0</span>)</button>
@@ -378,6 +403,7 @@
     };
   </script>
   <script src="./vendor/lucide.min.js" defer></script>
+  <script src="./vendor/lottie_light.min.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
