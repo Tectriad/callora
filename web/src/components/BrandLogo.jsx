@@ -1,7 +1,7 @@
 export default function BrandLogo({ size = 26 }) {
   return (
     <img
-      src="/assets/logo.png"
+      src={`${import.meta.env.BASE_URL}assets/logo.png`}
       alt=""
       aria-hidden="true"
       className="brand-logo-img"
