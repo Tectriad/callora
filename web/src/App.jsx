@@ -3,6 +3,13 @@ import Navbar from './components/Navbar'
 import BrandLogo from './components/BrandLogo'
 import LandingPage from './pages/LandingPage'
 import DocsPage from './pages/DocsPage'
+import {
+  buildRouteUrl,
+  consumePendingRedirect,
+  getRouteFromLocation,
+} from './utils/routing'
+
+consumePendingRedirect()
 
 function resolveInitialTheme() {
   const saved = localStorage.getItem('callora_web_theme')
@@ -11,8 +18,7 @@ function resolveInitialTheme() {
 }
 
 export default function App() {
-  const [page, setPage] = useState(() => (window.location.hash.startsWith('#docs') ? 'docs' : 'landing'))
-  const [docsSection, setDocsSection] = useState('install')
+  const [route, setRoute] = useState(getRouteFromLocation)
   const [theme, setTheme] = useState(resolveInitialTheme)
 
   useEffect(() => {
@@ -24,6 +30,14 @@ export default function App() {
     }
   }, [])
 
+  useEffect(() => {
+    const handlePopState = () => {
+      setRoute(getRouteFromLocation())
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark'
     setTheme(next)
@@ -32,13 +46,21 @@ export default function App() {
   }
 
   const navigate = (nextPage, section) => {
-    setPage(nextPage)
-    if (nextPage === 'docs') {
-      setDocsSection(section || 'install')
-      window.location.hash = section ? `docs/${section}` : 'docs'
-    } else {
-      window.location.hash = ''
+    const targetSection = section || 'install'
+    const nextUrl = buildRouteUrl(nextPage, nextPage === 'docs' ? targetSection : undefined)
+    if (window.location.pathname !== nextUrl || window.location.hash || window.location.search) {
+      window.history.pushState(null, '', nextUrl)
+    }
+    setRoute({ page: nextPage, section: targetSection })
+    if (nextPage !== 'docs') {
       window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  const syncDocsSectionUrl = (sectionId) => {
+    const nextUrl = buildRouteUrl('docs', sectionId)
+    if (window.location.pathname !== nextUrl) {
+      window.history.replaceState(null, '', nextUrl)
     }
   }
 
@@ -49,17 +71,17 @@ export default function App() {
       </a>
 
       <Navbar
-        page={page}
+        page={route.page}
         onNavigate={navigate}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
 
       <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
-        {page === 'landing' ? (
+        {route.page === 'landing' ? (
           <LandingPage onNavigate={navigate} />
         ) : (
-          <DocsPage initialSection={docsSection} />
+          <DocsPage initialSection={route.section} onSectionSelect={syncDocsSectionUrl} />
         )}
       </main>
 

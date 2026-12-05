@@ -77,7 +77,7 @@ const CLI_FLAGS = [
   { flag: '--theme', def: '(system)', desc: 'Override UI theme (dark or light; defaults to light + system dark preference).' },
 ]
 
-export default function DocsPage({ initialSection }) {
+export default function DocsPage({ initialSection, onSectionSelect }) {
   const [activeTab, setActiveTab] = useState('go')
   const [activeSection, setActiveSection] = useState(initialSection || 'install')
   const [navFilter, setNavFilter] = useState('')
@@ -117,6 +117,7 @@ export default function DocsPage({ initialSection }) {
 
   const jumpTo = (id) => {
     setActiveSection(id)
+    onSectionSelect?.(id)
     const el = document.getElementById(id)
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }

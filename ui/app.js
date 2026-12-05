@@ -1409,8 +1409,10 @@
   }
 
   function resetToHome() {
-    window.location.hash = "";
-    loadSpec();
+    if (window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    loadSpec(true);
   }
 
   Object.assign(window, {

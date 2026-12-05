@@ -1,7 +1,9 @@
+import { resolveAssetUrl } from '../utils/routing'
+
 export default function BrandLogo({ size = 26 }) {
   return (
     <img
-      src={`${import.meta.env.BASE_URL}assets/logo.png`}
+      src={resolveAssetUrl('assets/logo.png')}
       alt=""
       aria-hidden="true"
       className="brand-logo-img"
