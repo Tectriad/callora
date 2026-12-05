@@ -100,6 +100,16 @@ const INSTALL_OPTIONS = [
     cmd: 'brew tap Tectriad/callora https://github.com/Tectriad/callora && brew install Tectriad/callora/callora',
   },
   {
+    id: 'linux',
+    label: 'Linux (Binary)',
+    cmd: 'mkdir -p ~/.local/bin && curl -fsSL https://github.com/Tectriad/callora/releases/download/v1.0.7/callora_v1.0.7_linux_amd64.tar.gz | tar -xz -C ~/.local/bin callora',
+  },
+  {
+    id: 'win-bash',
+    label: 'Windows (Git Bash)',
+    cmd: 'mkdir -p ~/bin && curl -fLo ~/bin/callora.zip https://github.com/Tectriad/callora/releases/download/v1.0.7/callora_v1.0.7_windows_amd64.zip && powershell.exe -NoProfile -Command "Expand-Archive -Force \'$HOME/bin/callora.zip\' \'$HOME/bin\'" && rm ~/bin/callora.zip',
+  },
+  {
     id: 'go',
     label: 'Go Install',
     cmd: 'go install github.com/Tectriad/callora/cmd/callora@latest',

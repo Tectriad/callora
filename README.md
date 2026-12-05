@@ -19,7 +19,7 @@
 
 ## Installation
 
-### Install via Homebrew (macOS / Linux — Recommended)
+### Install via Homebrew (macOS / Linux / WSL — Recommended)
 No Go toolchain required:
 ```bash
 brew tap Tectriad/callora https://github.com/Tectriad/callora
@@ -27,9 +27,46 @@ brew install Tectriad/callora/callora
 ```
 *(Or install from `main` anytime via `brew install --HEAD Tectriad/callora/callora`.)*
 
-### Install via Go
+### Install on Linux (Prebuilt Binary)
+*(Use `linux_arm64.tar.gz` on ARM64 machines.)*
+```bash
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/Tectriad/callora/releases/download/v1.0.7/callora_v1.0.7_linux_amd64.tar.gz \
+  | tar -xz -C ~/.local/bin callora
+chmod +x ~/.local/bin/callora
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+callora version
+```
+
+### Install on Windows (Git Bash)
+*(Use `windows_arm64.zip` on Windows ARM64 machines.)*
+```bash
+mkdir -p ~/bin
+curl -fLo ~/bin/callora.zip "https://github.com/Tectriad/callora/releases/download/v1.0.7/callora_v1.0.7_windows_amd64.zip"
+powershell.exe -NoProfile -Command "Expand-Archive -Force '$HOME/bin/callora.zip' '$HOME/bin'"
+rm ~/bin/callora.zip
+echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+callora version
+```
+
+### Install on Windows (PowerShell)
+```powershell
+$binDir = "$env:LOCALAPPDATA\callora\bin"
+New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+Invoke-WebRequest -Uri "https://github.com/Tectriad/callora/releases/download/v1.0.7/callora_v1.0.7_windows_amd64.zip" -OutFile "$env:TEMP\callora.zip"
+Expand-Archive -Force "$env:TEMP\callora.zip" $binDir
+Remove-Item "$env:TEMP\callora.zip"
+[Environment]::SetEnvironmentVariable("Path", "$env:Path;$binDir", "User")
+& "$binDir\callora.exe" version
+```
+
+### Install via Go (macOS / Linux / Windows Git Bash)
 ```bash
 go install github.com/Tectriad/callora/cmd/callora@latest
+export PATH="$PATH:$(go env GOPATH)/bin"
+callora version
 ```
 
 ### Add as a Go Module Dependency

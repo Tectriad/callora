@@ -121,8 +121,47 @@ const CLI_FLAGS = [
   { flag: '--theme', def: '(system)', desc: 'Override UI theme (dark or light; defaults to light + system dark preference).' },
 ]
 
+const INSTALL_OS_TABS = [
+  {
+    id: 'macos-brew',
+    label: 'macOS / Linux (Homebrew)',
+    description: 'Recommended on macOS, Linux, and WSL Bash with no Go toolchain required.',
+    codeTitle: 'bash / zsh',
+    code: `brew tap Tectriad/callora https://github.com/Tectriad/callora\nbrew install Tectriad/callora/callora\ncallora version`,
+  },
+  {
+    id: 'linux-bin',
+    label: 'Linux (Binary)',
+    description: 'Download the prebuilt Linux tarball directly (use linux_arm64.tar.gz on ARM64).',
+    codeTitle: 'bash (Linux amd64)',
+    code: `mkdir -p ~/.local/bin\ncurl -fsSL https://github.com/Tectriad/callora/releases/download/v1.0.7/callora_v1.0.7_linux_amd64.tar.gz \\\n  | tar -xz -C ~/.local/bin callora\nchmod +x ~/.local/bin/callora\n\n# Add ~/.local/bin to PATH if needed:\necho 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc\nsource ~/.bashrc\ncallora version`,
+  },
+  {
+    id: 'win-bash',
+    label: 'Windows (Git Bash)',
+    description: 'Install callora.exe in Git Bash on Windows (use windows_arm64.zip on ARM64).',
+    codeTitle: 'Git Bash (Windows amd64)',
+    code: `mkdir -p ~/bin\ncurl -fLo ~/bin/callora.zip "https://github.com/Tectriad/callora/releases/download/v1.0.7/callora_v1.0.7_windows_amd64.zip"\npowershell.exe -NoProfile -Command "Expand-Archive -Force '$HOME/bin/callora.zip' '$HOME/bin'"\nrm ~/bin/callora.zip\n\n# Add ~/bin to Git Bash PATH if needed:\necho 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc\nsource ~/.bashrc\ncallora version`,
+  },
+  {
+    id: 'win-ps',
+    label: 'Windows (PowerShell)',
+    description: 'Install callora.exe natively in Windows PowerShell without Git Bash or Go.',
+    codeTitle: 'PowerShell (Windows amd64)',
+    code: `$binDir = "$env:LOCALAPPDATA\\callora\\bin"\nNew-Item -ItemType Directory -Force -Path $binDir | Out-Null\nInvoke-WebRequest -Uri "https://github.com/Tectriad/callora/releases/download/v1.0.7/callora_v1.0.7_windows_amd64.zip" -OutFile "$env:TEMP\\callora.zip"\nExpand-Archive -Force "$env:TEMP\\callora.zip" $binDir\nRemove-Item "$env:TEMP\\callora.zip"\n\n# Add to user PATH (reopen terminal after running once):\n[Environment]::SetEnvironmentVariable("Path", "$env:Path;$binDir", "User")\n& "$binDir\\callora.exe" version`,
+  },
+  {
+    id: 'go-all',
+    label: 'Go Install (All OS)',
+    description: 'Works on macOS, Linux, and Windows Git Bash whenever Go 1.21+ is installed.',
+    codeTitle: 'go install',
+    code: `go install github.com/Tectriad/callora/cmd/callora@latest\n\n# macOS/Linux (zsh/bash) or Windows Git Bash:\nexport PATH="$PATH:$(go env GOPATH)/bin"\ncallora version`,
+  },
+]
+
 export default function DocsPage({ initialSection, onSectionSelect }) {
   const [activeTab, setActiveTab] = useState('go')
+  const [installOsTab, setInstallOsTab] = useState('macos-brew')
   const [activeSection, setActiveSection] = useState(initialSection || 'install')
   const [navFilter, setNavFilter] = useState('')
 
@@ -167,6 +206,7 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
   }
 
   const currentFw = FRAMEWORK_TABS.find((t) => t.id === activeTab) || FRAMEWORK_TABS[0]
+  const currentInstallOs = INSTALL_OS_TABS.find((t) => t.id === installOsTab) || INSTALL_OS_TABS[0]
 
   return (
     <div className="container docs-layout">
@@ -221,34 +261,47 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
         <section id="install" className="docs-section">
           <h2>1. Install the Callora CLI</h2>
           <p>
-            Callora compiles to a single binary with zero external tools needed at runtime.
-            Install it globally via <strong>Homebrew</strong> (no Go required) or <code>go install</code>,
-            then use it across Go, Spring Boot, Node.js, and Python projects:
+            Callora compiles to a single native binary for <strong>macOS</strong>,{' '}
+            <strong>Linux</strong>, and <strong>Windows</strong> with zero runtime dependencies.
+            Choose your operating system below, then use <code>callora</code> across Go, Spring
+            Boot, Node.js, and Python projects:
           </p>
+
+          <div className="tab-strip" role="tablist" aria-label="Operating system install methods">
+            {INSTALL_OS_TABS.map((os) => (
+              <button
+                key={os.id}
+                type="button"
+                role="tab"
+                aria-selected={installOsTab === os.id}
+                className={`tab-btn ${installOsTab === os.id ? 'active' : ''}`}
+                onClick={() => setInstallOsTab(os.id)}
+              >
+                {os.label}
+              </button>
+            ))}
+          </div>
+
+          <p>{currentInstallOs.description}</p>
+          <CodeBlock title={currentInstallOs.codeTitle} code={currentInstallOs.code} />
 
           <ol className="step-list">
             <li className="step-item">
               <span className="step-num">1</span>
               <div style={{ minWidth: 0 }}>
-                <strong>Install via Homebrew (macOS / Linux)</strong>
+                <strong>Verify &amp; run in any project (macOS, Linux, Windows)</strong>
+                <p style={{ marginTop: 4 }}>
+                  Once installed, navigate to your backend repository in bash, zsh, or PowerShell
+                  and run:
+                </p>
                 <CodeBlock
-                  title="brew"
-                  code={`brew tap Tectriad/callora https://github.com/Tectriad/callora\nbrew install Tectriad/callora/callora\ncallora version`}
+                  title="Quick start workflow"
+                  code={`cd your-backend-repo\ncallora detect\ncallora init\ncallora serve --watch --port 8085`}
                 />
               </div>
             </li>
             <li className="step-item">
               <span className="step-num">2</span>
-              <div style={{ minWidth: 0 }}>
-                <strong>Or install via Go</strong>
-                <CodeBlock
-                  title="go install"
-                  code={`go install github.com/Tectriad/callora/cmd/callora@latest\n\n# Add Go bin to PATH if needed:\necho 'export PATH="$HOME/go/bin:$PATH"' >> ~/.zshrc\nsource ~/.zshrc`}
-                />
-              </div>
-            </li>
-            <li className="step-item">
-              <span className="step-num">3</span>
               <div style={{ minWidth: 0 }}>
                 <strong>Add the Go SDK (for Go servers)</strong>
                 <CodeBlock
