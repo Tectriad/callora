@@ -1,0 +1,142 @@
+name: Release Callora CLI
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run unit tests
+        run: go test -count=1 ./...
+
+      - name: Build cross-platform archives
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p dist
+          build_target() {
+            local goos="$1"
+            local goarch="$2"
+            local bin_name="callora"
+            if [ "$goos" = "windows" ]; then
+              bin_name="callora.exe"
+            fi
+            local workdir="dist/work_${goos}_${goarch}"
+            mkdir -p "$workdir"
+            GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "${workdir}/${bin_name}" ./cmd/callora
+            if [ "$goos" = "windows" ]; then
+              (cd "$workdir" && zip -q "../callora_${TAG}_${goos}_${goarch}.zip" "$bin_name")
+            else
+              tar -C "$workdir" -czf "dist/callora_${TAG}_${goos}_${goarch}.tar.gz" "$bin_name"
+            fi
+            rm -rf "$workdir"
+          }
+
+          build_target darwin arm64
+          build_target darwin amd64
+          build_target linux amd64
+          build_target linux arm64
+          build_target windows amd64
+          build_target windows arm64
+
+          (cd dist && sha256sum callora_* > checksums.txt)
+          ls -lh dist/
+
+      - name: Generate Homebrew Formula
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          VER="${TAG#v}"
+          SHA_DARWIN_ARM64=$(sha256sum "dist/callora_${TAG}_darwin_arm64.tar.gz" | awk '{print $1}')
+          SHA_DARWIN_AMD64=$(sha256sum "dist/callora_${TAG}_darwin_amd64.tar.gz" | awk '{print $1}')
+          SHA_LINUX_ARM64=$(sha256sum "dist/callora_${TAG}_linux_arm64.tar.gz" | awk '{print $1}')
+          SHA_LINUX_AMD64=$(sha256sum "dist/callora_${TAG}_linux_amd64.tar.gz" | awk '{print $1}')
+
+          cat > dist/callora.rb <<EOF
+          # typed: false
+          # frozen_string_literal: true
+
+          class Callora < Formula
+            desc "Multi-framework OpenAPI generator and Postman-clean API Studio"
+            homepage "https://github.com/${REPO}"
+            version "${VER}"
+            license "MIT"
+
+            head "https://github.com/${REPO}.git", branch: "main"
+
+            head do
+              depends_on "go" => :build
+            end
+
+            on_macos do
+              on_arm do
+                url "https://github.com/${REPO}/releases/download/${TAG}/callora_${TAG}_darwin_arm64.tar.gz"
+                sha256 "${SHA_DARWIN_ARM64}"
+              end
+              on_intel do
+                url "https://github.com/${REPO}/releases/download/${TAG}/callora_${TAG}_darwin_amd64.tar.gz"
+                sha256 "${SHA_DARWIN_AMD64}"
+              end
+            end
+
+            on_linux do
+              on_arm do
+                url "https://github.com/${REPO}/releases/download/${TAG}/callora_${TAG}_linux_arm64.tar.gz"
+                sha256 "${SHA_LINUX_ARM64}"
+              end
+              on_intel do
+                url "https://github.com/${REPO}/releases/download/${TAG}/callora_${TAG}_linux_amd64.tar.gz"
+                sha256 "${SHA_LINUX_AMD64}"
+              end
+            end
+
+            def install
+              if build.head?
+                system "go", "build", *std_go_args(ldflags: "-s -w"), "./cmd/callora"
+              else
+                bin.install "callora"
+              end
+            end
+
+            test do
+              assert_match "Callora CLI", shell_output("#{bin}/callora version")
+            end
+          end
+          EOF
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+
+      - name: Update Formula on main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main || git checkout main
+          mkdir -p Formula
+          cp dist/callora.rb Formula/callora.rb
+          git add Formula/callora.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update Homebrew formula for ${{ github.ref_name }}"
+            git push origin main
+          fi
