@@ -1,5 +1,5 @@
 /* =========================================================
-   Callora Theme — Graphite + Teal
+   Callora Theme — Slate + Cobalt Blue
    Light theme by default, dark theme via system setting
    or by setting <html data-theme="dark"> / data-theme="light".
    ========================================================= */
@@ -8,24 +8,24 @@
 :root {
   /* Surfaces */
   --bg:            #FFFFFF;  /* page background */
-  --surface:       #FAFAFA;  /* sidebar, panels */
-  --surface-2:     #F4F4F5;  /* inputs, code blocks, hover rows */
-  --border:        #E4E4E7;
-  --border-strong: #D4D4D8;
+  --surface:       #F8FAFC;  /* sidebar, panels */
+  --surface-2:     #F1F5F9;  /* inputs, code blocks, hover rows */
+  --border:        #CBD5E1;
+  --border-strong: #94A3B8;
 
   /* Text */
-  --text:          #18181B;  /* headings, body */
-  --text-muted:    #52525B;  /* labels, descriptions */
-  --text-subtle:   #A1A1AA;  /* placeholders, disabled */
+  --text:          #0F172A;  /* headings, body */
+  --text-muted:    #475569;  /* labels, descriptions */
+  --text-subtle:   #64748B;  /* placeholders, disabled */
 
   /* Brand */
-  --brand:         #18181B;  /* top bar, logo */
+  --brand:         #0F172A;  /* top bar, logo */
   --on-brand:      #FFFFFF;
-  --accent:        #0F766E;  /* Send button, links, active tab */
-  --accent-hover:  #115E59;
+  --accent:        #1D4ED8;  /* Send button, links, active tab */
+  --accent-hover:  #1E40AF;
   --on-accent:     #FFFFFF;
-  --accent-tint:   #CCFBF1;  /* selected sidebar item */
-  --focus-ring:    #14B8A6;
+  --accent-tint:   #EFF6FF;  /* selected sidebar item */
+  --focus-ring:    #2563EB;
 
   /* HTTP methods (text color + tinted background) */
   --get:     #1D4ED8;  --get-bg:     #DBEAFE;
@@ -33,7 +33,7 @@
   --put:     #C2410C;  --put-bg:     #FFEDD5;
   --patch:   #7E22CE;  --patch-bg:   #F3E8FF;
   --delete:  #B91C1C;  --delete-bg:  #FEE2E2;
-  --other:   #52525B;  --other-bg:   #F4F4F5;
+  --other:   #475569;  --other-bg:   #F1F5F9;
 
   /* Status codes & response time */
   --success: #15803D;  --success-bg: #DCFCE7;  /* 2xx, < 200 ms   */
@@ -45,8 +45,8 @@
   --json-key:    #1D4ED8;
   --json-string: #15803D;
   --json-number: #C2410C;
-  --json-bool:   #7C3AED;  /* true / false / null */
-  --json-punct:  #71717A;
+  --json-bool:   #6D28D9;  /* true / false / null */
+  --json-punct:  #64748B;
 
   /* Type & Radii */
   --font-ui:   "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -54,19 +54,19 @@
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --shadow-lg: 0 12px 28px rgba(24, 24, 27, 0.16);
+  --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.16);
 
   /* Glass Header */
-  --header-glass:       rgba(255, 255, 255, 0.62);
-  --header-border:      rgba(24, 24, 27, 0.08);
-  --header-shadow:      inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 20px -12px rgba(24, 24, 27, 0.14);
-  --header-text:        #18181B;
-  --header-pill-bg:     rgba(24, 24, 27, 0.04);
-  --header-pill-hover:  rgba(24, 24, 27, 0.09);
-  --header-pill-border: rgba(24, 24, 27, 0.12);
-  --brand-badge-bg:     rgba(15, 118, 110, 0.10);
-  --brand-badge-color:  #0F766E;
-  --brand-badge-border: rgba(15, 118, 110, 0.24);
+  --header-glass:       rgba(255, 255, 255, 0.78);
+  --header-border:      rgba(15, 23, 42, 0.09);
+  --header-shadow:      inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 6px 20px -12px rgba(15, 23, 42, 0.14);
+  --header-text:        #0F172A;
+  --header-pill-bg:     rgba(15, 23, 42, 0.04);
+  --header-pill-hover:  rgba(15, 23, 42, 0.08);
+  --header-pill-border: rgba(15, 23, 42, 0.14);
+  --brand-badge-bg:     #EFF6FF;
+  --brand-badge-color:  #1D4ED8;
+  --brand-badge-border: #BFDBFE;
 
   color-scheme: light;
   accent-color: var(--accent);
@@ -75,35 +75,35 @@
 /* ---------- DARK THEME (tokens) ---------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg:            #111113;
-    --surface:       #18181B;
-    --surface-2:     #27272A;
-    --border:        #3F3F46;
-    --border-strong: #52525B;
+    --bg:            #0B1120;
+    --surface:       #111827;
+    --surface-2:     #1E293B;
+    --border:        #334155;
+    --border-strong: #475569;
 
-    --text:          #E4E4E7;
-    --text-muted:    #A1A1AA;
-    --text-subtle:   #71717A;
+    --text:          #F8FAFC;
+    --text-muted:    #94A3B8;
+    --text-subtle:   #64748B;
 
-    --brand:         #18181B;
-    --on-brand:      #FAFAFA;
-    --accent:        #2DD4BF;
-    --accent-hover:  #5EEAD4;
-    --on-accent:     #042F2E;
-    --accent-tint:   #134E4A;
-    --focus-ring:    #2DD4BF;
+    --brand:         #111827;
+    --on-brand:      #F8FAFC;
+    --accent:        #60A5FA;
+    --accent-hover:  #93C5FD;
+    --on-accent:     #090D16;
+    --accent-tint:   rgba(59, 130, 246, 0.16);
+    --focus-ring:    #60A5FA;
 
-    --get:     #60A5FA;  --get-bg:     rgba(96,165,250,.14);
-    --post:    #4ADE80;  --post-bg:    rgba(74,222,128,.14);
-    --put:     #FB923C;  --put-bg:     rgba(251,146,60,.14);
-    --patch:   #C084FC;  --patch-bg:   rgba(192,132,252,.14);
-    --delete:  #F87171;  --delete-bg:  rgba(248,113,113,.14);
-    --other:   #A1A1AA;  --other-bg:   rgba(161,161,170,.14);
+    --get:     #60A5FA;  --get-bg:     rgba(96,165,250,.15);
+    --post:    #4ADE80;  --post-bg:    rgba(74,222,128,.15);
+    --put:     #FB923C;  --put-bg:     rgba(251,146,60,.15);
+    --patch:   #C084FC;  --patch-bg:   rgba(192,132,252,.15);
+    --delete:  #F87171;  --delete-bg:  rgba(248,113,113,.15);
+    --other:   #94A3B8;  --other-bg:   rgba(148,163,184,.15);
 
-    --success: #4ADE80;  --success-bg: rgba(74,222,128,.14);
-    --info:    #60A5FA;  --info-bg:    rgba(96,165,250,.14);
-    --warning: #FBBF24;  --warning-bg: rgba(251,191,36,.14);
-    --error:   #F87171;  --error-bg:   rgba(248,113,113,.14);
+    --success: #4ADE80;  --success-bg: rgba(74,222,128,.15);
+    --info:    #60A5FA;  --info-bg:    rgba(96,165,250,.15);
+    --warning: #FBBF24;  --warning-bg: rgba(251,191,36,.15);
+    --error:   #F87171;  --error-bg:   rgba(248,113,113,.15);
 
     --json-key:    #93C5FD;
     --json-string: #86EFAC;
@@ -112,51 +112,51 @@
     --json-punct:  #94A3B8;
 
     --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.55);
-    --header-glass:       rgba(24, 24, 27, 0.60);
-    --header-border:      rgba(255, 255, 255, 0.10);
-    --header-shadow:      inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px -10px rgba(0, 0, 0, 0.60);
-    --header-text:        #FAFAFA;
-    --header-pill-bg:     rgba(255, 255, 255, 0.08);
-    --header-pill-hover:  rgba(255, 255, 255, 0.15);
-    --header-pill-border: rgba(255, 255, 255, 0.16);
-    --brand-badge-bg:     rgba(45, 212, 191, 0.14);
-    --brand-badge-color:  #5EEAD4;
-    --brand-badge-border: rgba(45, 212, 191, 0.30);
+    --header-glass:       rgba(11, 17, 32, 0.74);
+    --header-border:      rgba(148, 163, 184, 0.14);
+    --header-shadow:      inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -10px rgba(0, 0, 0, 0.60);
+    --header-text:        #F8FAFC;
+    --header-pill-bg:     rgba(255, 255, 255, 0.06);
+    --header-pill-hover:  rgba(255, 255, 255, 0.12);
+    --header-pill-border: rgba(148, 163, 184, 0.22);
+    --brand-badge-bg:     rgba(59, 130, 246, 0.16);
+    --brand-badge-color:  #93C5FD;
+    --brand-badge-border: rgba(96, 165, 250, 0.34);
     color-scheme: dark;
   }
 }
 
 /* Manual dark toggle: <html data-theme="dark"> */
 :root[data-theme="dark"] {
-  --bg:            #111113;
-  --surface:       #18181B;
-  --surface-2:     #27272A;
-  --border:        #3F3F46;
-  --border-strong: #52525B;
+  --bg:            #0B1120;
+  --surface:       #111827;
+  --surface-2:     #1E293B;
+  --border:        #334155;
+  --border-strong: #475569;
 
-  --text:          #E4E4E7;
-  --text-muted:    #A1A1AA;
-  --text-subtle:   #71717A;
+  --text:          #F8FAFC;
+  --text-muted:    #94A3B8;
+  --text-subtle:   #64748B;
 
-  --brand:         #18181B;
-  --on-brand:      #FAFAFA;
-  --accent:        #2DD4BF;
-  --accent-hover:  #5EEAD4;
-  --on-accent:     #042F2E;
-  --accent-tint:   #134E4A;
-  --focus-ring:    #2DD4BF;
+  --brand:         #111827;
+  --on-brand:      #F8FAFC;
+  --accent:        #60A5FA;
+  --accent-hover:  #93C5FD;
+  --on-accent:     #090D16;
+  --accent-tint:   rgba(59, 130, 246, 0.16);
+  --focus-ring:    #60A5FA;
 
-  --get:     #60A5FA;  --get-bg:     rgba(96,165,250,.14);
-  --post:    #4ADE80;  --post-bg:    rgba(74,222,128,.14);
-  --put:     #FB923C;  --put-bg:     rgba(251,146,60,.14);
-  --patch:   #C084FC;  --patch-bg:   rgba(192,132,252,.14);
-  --delete:  #F87171;  --delete-bg:  rgba(248,113,113,.14);
-  --other:   #A1A1AA;  --other-bg:   rgba(161,161,170,.14);
+  --get:     #60A5FA;  --get-bg:     rgba(96,165,250,.15);
+  --post:    #4ADE80;  --post-bg:    rgba(74,222,128,.15);
+  --put:     #FB923C;  --put-bg:     rgba(251,146,60,.15);
+  --patch:   #C084FC;  --patch-bg:   rgba(192,132,252,.15);
+  --delete:  #F87171;  --delete-bg:  rgba(248,113,113,.15);
+  --other:   #94A3B8;  --other-bg:   rgba(148,163,184,.15);
 
-  --success: #4ADE80;  --success-bg: rgba(74,222,128,.14);
-  --info:    #60A5FA;  --info-bg:    rgba(96,165,250,.14);
-  --warning: #FBBF24;  --warning-bg: rgba(251,191,36,.14);
-  --error:   #F87171;  --error-bg:   rgba(248,113,113,.14);
+  --success: #4ADE80;  --success-bg: rgba(74,222,128,.15);
+  --info:    #60A5FA;  --info-bg:    rgba(96,165,250,.15);
+  --warning: #FBBF24;  --warning-bg: rgba(251,191,36,.15);
+  --error:   #F87171;  --error-bg:   rgba(248,113,113,.15);
 
   --json-key:    #93C5FD;
   --json-string: #86EFAC;
@@ -165,17 +165,32 @@
   --json-punct:  #94A3B8;
 
   --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.55);
-  --header-glass:       rgba(24, 24, 27, 0.60);
-  --header-border:      rgba(255, 255, 255, 0.10);
-  --header-shadow:      inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px -10px rgba(0, 0, 0, 0.60);
-  --header-text:        #FAFAFA;
-  --header-pill-bg:     rgba(255, 255, 255, 0.08);
-  --header-pill-hover:  rgba(255, 255, 255, 0.15);
-  --header-pill-border: rgba(255, 255, 255, 0.16);
-  --brand-badge-bg:     rgba(45, 212, 191, 0.14);
-  --brand-badge-color:  #5EEAD4;
-  --brand-badge-border: rgba(45, 212, 191, 0.30);
+  --header-glass:       rgba(11, 17, 32, 0.74);
+  --header-border:      rgba(148, 163, 184, 0.14);
+  --header-shadow:      inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -10px rgba(0, 0, 0, 0.60);
+  --header-text:        #F8FAFC;
+  --header-pill-bg:     rgba(255, 255, 255, 0.06);
+  --header-pill-hover:  rgba(255, 255, 255, 0.12);
+  --header-pill-border: rgba(148, 163, 184, 0.22);
+  --brand-badge-bg:     rgba(59, 130, 246, 0.16);
+  --brand-badge-color:  #93C5FD;
+  --brand-badge-border: rgba(96, 165, 250, 0.34);
   color-scheme: dark;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --bg: Canvas;
+    --surface: Canvas;
+    --surface-2: Canvas;
+    --text: CanvasText;
+    --text-muted: GrayText;
+    --border: ButtonText;
+    --border-strong: ButtonText;
+    --accent: LinkText;
+    --on-accent: HighlightText;
+    --focus-ring: Highlight;
+  }
 }
 
 /* =========================================================
@@ -893,7 +908,7 @@ code {
 /* Git Model Diff & Live Watch */
 .watch-pill {
   cursor: default;
-  border-color: rgba(45, 212, 191, 0.35);
+  border-color: rgba(59, 130, 246, 0.35);
 }
 .watch-pill.updated {
   border-color: var(--success);

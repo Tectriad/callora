@@ -155,7 +155,7 @@ export default function DocsPage({ initialSection }) {
           <h1>Callora CLI &amp; Integration Guide</h1>
           <p style={{ color: 'var(--text-muted)', maxWidth: '68ch' }}>
             Install the Callora CLI, generate <code>callora.json</code> from any supported backend
-            framework, and serve the common Graphite + Teal API Studio.
+            framework, and serve the common Slate + Cobalt Blue API Studio.
           </p>
         </header>
 

@@ -471,7 +471,7 @@ export default function LandingPage({ onNavigate }) {
             </div>
             <p className="section-lead" style={{ marginBottom: 0 }}>
               No annotations boilerplate to maintain by hand. Inspect routes statically, emit your spec,
-              and serve the same Graphite + Teal studio everywhere.
+              and serve the same Slate + Cobalt Blue studio everywhere.
             </p>
           </div>
 
@@ -627,7 +627,7 @@ export default function LandingPage({ onNavigate }) {
                 <div className="bento-file-tree" aria-label="Generated static UI files">
                   <div className="file-tree-row file-tree-root">callora/</div>
                   <div className="file-tree-row"><span>├── index.html</span><em>Studio shell</em></div>
-                  <div className="file-tree-row"><span>├── styles.css</span><em>Graphite + Teal</em></div>
+                  <div className="file-tree-row"><span>├── styles.css</span><em>Slate + Cobalt Blue</em></div>
                   <div className="file-tree-row"><span>├── app.js</span><em>Interactive tester</em></div>
                   <div className="file-tree-row"><span>├── callora.json</span><em>OpenAPI 3.0.3 spec</em></div>
                   <div className="file-tree-row"><span>├── vendor/lucide.min.js</span><em>Offline icons</em></div>
