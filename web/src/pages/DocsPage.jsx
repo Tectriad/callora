@@ -89,8 +89,26 @@ func RegisterRoutes(r *gin.Engine) {
     description:
       'Scans NestJS decorators or Express/Fastify route files along with TypeScript interfaces, outputting public/callora/callora.json and the static UI bundle.',
     cli: 'callora init --framework node',
-    codeTitle: 'app.ts',
-    code: `import express from "express";
+    codeTitle: 'NestJS — src/main.ts',
+    code: `import * as fs from 'fs';
+import * as path from 'path';
+import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  const calloraDir = path.join(process.cwd(), 'public', 'callora');
+  if (fs.existsSync(calloraDir)) {
+    app.useStaticAssets(calloraDir, { prefix: '/callora' });
+  }
+
+  await app.listen(3000);
+}
+bootstrap();`,
+    secondaryCodeTitle: 'Express — app.ts',
+    secondaryCode: `import express from "express";
 const app = express();
 
 app.use("/callora", express.static("public/callora"));`,
@@ -381,6 +399,9 @@ export default function DocsPage({ initialSection, onSectionSelect }) {
           <p>{currentFw.description}</p>
           <CodeBlock title="Generate specification" code={currentFw.cli} />
           <CodeBlock title={currentFw.codeTitle} code={currentFw.code} />
+          {currentFw.secondaryCode && (
+            <CodeBlock title={currentFw.secondaryCodeTitle} code={currentFw.secondaryCode} />
+          )}
         </section>
 
         <section id="migrate-swagger" className="docs-section">

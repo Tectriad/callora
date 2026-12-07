@@ -128,6 +128,28 @@ Start your Spring Boot application and open:
 callora init --framework node --ui
 ```
 Generates `public/callora/callora.json` and `public/callora/index.html`.
+
+Serve in NestJS (`src/main.ts` with `NestExpressApplication`):
+```ts
+import * as fs from 'fs';
+import * as path from 'path';
+import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  const calloraDir = path.join(process.cwd(), 'public', 'callora');
+  if (fs.existsSync(calloraDir)) {
+    app.useStaticAssets(calloraDir, { prefix: '/callora' });
+  }
+
+  await app.listen(3000);
+}
+bootstrap();
+```
+
 Serve in Express:
 ```js
 app.use('/callora', express.static('public/callora'));

@@ -784,7 +784,11 @@ func printNextSteps(res *scanner.ScanResult, specOutPath, docsGoPath string, bun
 		fmt.Printf("  2. Or preview standalone (live reload + Git diff):\n       callora serve --watch --file %s\n", specOutPath)
 	case scanner.FrameworkNode:
 		if bundledUI {
-			fmt.Println("  1. Serve the static folder in Express/NestJS:")
+			fmt.Println("  1. Serve the static folder in NestJS (src/main.ts) or Express:")
+			fmt.Println(`       // NestJS (NestExpressApplication):`)
+			fmt.Println(`       const calloraDir = path.join(process.cwd(), 'public', 'callora');`)
+			fmt.Println(`       if (fs.existsSync(calloraDir)) { app.useStaticAssets(calloraDir, { prefix: '/callora' }); }`)
+			fmt.Println(`       // Express:`)
 			fmt.Println(`       app.use('/callora', express.static('public/callora'))`)
 		}
 		fmt.Printf("  2. Or preview standalone (live reload + Git diff):\n       callora serve --watch --file %s\n", specOutPath)
