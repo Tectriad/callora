@@ -637,18 +637,48 @@
         defaultVal = envVariables[p.name];
       }
 
-      tr.innerHTML = `
-        <td><input type="checkbox" class="kv-checkbox" checked onchange="recomputeURLFromParams()" aria-label="Include parameter ${p.name}"></td>
-        <td>
-          <span style="font-family: var(--font-mono); font-weight: 600;">${p.name}</span>
-          ${p.required ? '<span class="required-star">*</span>' : ""}
-          <div style="font-size: 10px; color: var(--text-muted);">${p.in} param ${p.description ? "— " + p.description : ""}</div>
-        </td>
-        <td>
-          <input type="text" class="kv-input param-value" value="${String(defaultVal).replace(/"/g, "&quot;")}" placeholder="${paramType}" oninput="recomputeURLFromParams()" aria-label="Value for ${p.name}">
-        </td>
-        <td><span class="param-type-badge">${paramType}</span></td>
-      `;
+      const includeCell = document.createElement("td");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.className = "kv-checkbox";
+      checkbox.checked = true;
+      checkbox.addEventListener("change", recomputeURLFromParams);
+      checkbox.setAttribute("aria-label", `Include parameter ${p.name}`);
+      includeCell.appendChild(checkbox);
+
+      const nameCell = document.createElement("td");
+      const name = document.createElement("span");
+      name.style.cssText = "font-family: var(--font-mono); font-weight: 600;";
+      name.textContent = p.name;
+      nameCell.appendChild(name);
+      if (p.required) {
+        const required = document.createElement("span");
+        required.className = "required-star";
+        required.textContent = "*";
+        nameCell.appendChild(required);
+      }
+      const description = document.createElement("div");
+      description.style.cssText = "font-size: 10px; color: var(--text-muted);";
+      description.textContent = `${p.in} param${p.description ? ` — ${p.description}` : ""}`;
+      nameCell.appendChild(description);
+
+      const valueCell = document.createElement("td");
+      const valueInput = document.createElement("input");
+      valueInput.type = "text";
+      valueInput.className = "kv-input param-value";
+      valueInput.value = String(defaultVal);
+      valueInput.placeholder = paramType;
+      valueInput.addEventListener("input", recomputeURLFromParams);
+      valueInput.setAttribute("aria-label", `Value for ${p.name}`);
+      valueCell.appendChild(valueInput);
+
+      const typeCell = document.createElement("td");
+      const typeBadge = document.createElement("span");
+      typeBadge.className = "param-type-badge";
+      typeBadge.textContent = paramType;
+      typeCell.appendChild(typeBadge);
+
+      tr.append(includeCell, nameCell, valueCell, typeCell);
       tbody.appendChild(tr);
     });
 
