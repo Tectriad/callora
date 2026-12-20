@@ -6,5 +6,6 @@ const base = rawBase.replace(/\/+$/, '') + '/'
 
 export default defineConfig({
   base,
+  publicDir: '../assets',
   plugins: [react()],
 })
