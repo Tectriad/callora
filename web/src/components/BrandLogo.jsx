@@ -6,7 +6,7 @@ let logoDataPromise = null
 
 function loadLogoData() {
   if (!logoDataPromise) {
-    logoDataPromise = fetch(resolveAssetUrl('assets/logo.json')).then((res) => {
+    logoDataPromise = fetch(resolveAssetUrl('logo.json')).then((res) => {
       if (!res.ok) throw new Error(`Failed to load logo.json: ${res.status}`)
       return res.json()
     })
@@ -83,7 +83,7 @@ export default function BrandLogo({ size = 26 }) {
       />
       {!lottieReady && (
         <img
-          src={resolveAssetUrl('assets/logo.png')}
+          src={resolveAssetUrl('logo.png')}
           alt=""
           className="brand-logo-img"
           style={{
